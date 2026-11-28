@@ -447,11 +447,24 @@ def audit_catalog_coherence(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="S5/H Catalog & EP/Album/DJ-Set Coherence Audit.")
-    ap.add_argument("dir_projets", help="Root folder containing project directories with renders/master_fingerprint.json")
+    ap.add_argument("dir_projets", nargs="?", default="", help="Root folder containing project directories with renders/master_fingerprint.json")
     ap.add_argument("--mode", default="ep", choices=["ep", "album", "dj_set"])
     ap.add_argument("--out", default="", help="Optional output JSON report path")
+    ap.add_argument("--strict-report", action="store_true",
+                    help="Phase 9 Lot 6.2 : audit santé du catalogue samples.db (rôles < seuil, 808 sans root_note, hat/ dans perc) et exit 1 si problèmes")
+    _root = os.environ.get("AI_STUDIO_DIR") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    ap.add_argument("--db", default=os.path.join(_root, "samples.db"))
     args = ap.parse_args()
 
+    if args.strict_report:
+        from catalog_health import catalog_health_audit
+
+        rep = catalog_health_audit(args.db)
+        print(json.dumps(rep, indent=2, ensure_ascii=False, default=str))
+        raise SystemExit(0 if rep.get("ok") else 1)
+
+    if not args.dir_projets:
+        ap.error("dir_projets requis (ou --strict-report pour l'audit du catalogue samples.db)")
     res = audit_catalog_coherence(args.dir_projets, mode=args.mode, out_path=args.out)
     print(json.dumps(res, indent=2, ensure_ascii=False))
 
