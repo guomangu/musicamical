@@ -86,6 +86,17 @@ def compile_song(project_dir: str, core_only: bool = False, out_gridline: str = 
                        "error": f"{safety['errors']} erreur(s) bloquante(s) — voir musical_safety.issues"})
         return report
 
+    # Phase 9 Lot 2.2 : pistes `source_type == "sfz"` → stems WAV multi-samplés rendus via
+    # sfizz_render (sous-processus externe) dans <projet>/rendered_stems/, piste MIDI source
+    # conservée (muted_source) pour l'éditabilité. Repli gracieux si sfizz absent.
+    try:
+        from sfz_render import render_sfz_stems_for_blueprint
+        _sfz_rep = render_sfz_stems_for_blueprint(proj, _bp, bpm=float(meta.get("bpm") or 120.0))
+        if _sfz_rep.get("rendered") or _sfz_rep.get("skipped"):
+            report["sfz_stems"] = _sfz_rep
+    except Exception as _exc:
+        report["sfz_stems"] = {"error": str(_exc)[:160]}
+
     plan_path = os.path.join(proj, "arrangement_plan.json")
     if os.path.isfile(plan_path):
         from song_builder import compile_arrangement_plan, load_arrangement_plan

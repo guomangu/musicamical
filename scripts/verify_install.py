@@ -151,15 +151,54 @@ def handshake_servers(studio: str, venv_py: str | None = None, timeout_s: float 
     return failures
 
 
+def check_render_workers(studio: str = ROOT) -> dict:
+    """Phase 9 — détection (non bloquante) des workers de rendu externes :
+    `sfizz_render`/`sfizz` (SFZ, Lot 2) et hôte VST3/CLAP (Vital/Surge XT, Lot 5)."""
+    import shutil
+
+    def _which_any(names: tuple[str, ...]) -> str | None:
+        for n in names:
+            p = shutil.which(n)
+            if p:
+                return p
+        return None
+
+    sfizz = _which_any(("sfizz_render", "sfizz"))
+    env_sfizz = os.environ.get("SFIZZ_RENDER_BIN") or os.environ.get("SFIZZ_BIN")
+    if env_sfizz and os.path.isfile(env_sfizz):
+        sfizz = env_sfizz
+    vst_host = _which_any(("carla-single", "mrswatson", "mrsWatson"))
+    if os.environ.get("MUSICAMICAL_VST_HOST") and os.path.isfile(os.environ["MUSICAMICAL_VST_HOST"]):
+        vst_host = os.environ["MUSICAMICAL_VST_HOST"]
+    vst3_dirs = [p for p in ("/usr/lib/vst3", "/usr/local/lib/vst3",
+                             os.path.expanduser("~/.vst3"), os.path.expanduser("~/.clap"))
+                 if os.path.isdir(p)]
+    return {
+        "sfizz_render": sfizz,
+        "sfizz_available": bool(sfizz),
+        "vst_host": vst_host,
+        "vst3_dirs": vst3_dirs,
+        "vst_available": bool(vst_host or vst3_dirs),
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Vérification finale post-installation AI-Studio")
     ap.add_argument("--studio", default=ROOT, help="Racine du studio (défaut: AI_STUDIO_DIR ou parent du script)")
     ap.add_argument("--skip-blueprint", action="store_true", help="Ne pas valider projects/active/song_blueprint.json")
     ap.add_argument("--skip-mcp", action="store_true", help="Ne pas faire le handshake des serveurs MCP")
+    ap.add_argument("--skip-render-workers", action="store_true", help="Ne pas détecter sfizz_render / hôte VST3 (Phase 9)")
     args = ap.parse_args()
     studio = os.path.abspath(os.path.expanduser(args.studio))
 
     rc = 0
+    if not args.skip_render_workers:
+        workers = check_render_workers(studio)
+        print("Workers de rendu Phase 9 : "
+              f"sfizz_render={'OK ' + workers['sfizz_render'] if workers['sfizz_available'] else 'ABSENT (repli SFZ natif/SFZ-synth)'}, "
+              f"vst_host={'OK ' + workers['vst_host'] if workers['vst_available'] else 'ABSENT (repli niveau 2/5)'}")
+        if not workers["sfizz_available"]:
+            print("  → installer sfizz (paquet sfizz / release sfizz_render, BSD-2-Clause) pour le rendu SFZ multi-samplé (Lot 2)")
     if not args.skip_blueprint:
         try:
             ok, msg = validate_active_blueprint(studio)

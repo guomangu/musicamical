@@ -59,7 +59,7 @@ DEFAULT_DB_PATH = os.environ.get("AI_STUDIO_UNIFIED_DB_PATH") or os.path.join(RO
 DEFAULT_CATALOG_PATH = os.path.join(ROOT, "samples_catalog.json")
 ANALYSIS_SR = 22050
 PITCH_CONFIDENCE_THRESHOLD = 0.75
-UNIFIED_SCHEMA_VERSION = 2
+UNIFIED_SCHEMA_VERSION = 3
 EMBEDDING_DIM = 512          # contrat CLAP : vecteur float32 L2-normalisé de 512 dims (2048 octets)
 EMBEDDING_SEED = 1337        # projection déterministe hors-ligne (reproductible bit-à-bit)
 SEMANTIC_FEATURE_DIM = 32    # descripteurs psychoacoustiques projetés dans 512-d
@@ -136,7 +136,7 @@ def role_allows_asset(role_category: str, file_path: str = "", is_pitched: Any =
 
 
 def filter_role_compatible(rows: list[dict[str, Any]], role_category: str) -> list[dict[str, Any]]:
-    """Filtre une liste de lignes `sound_assets` avec `role_allows_asset`."""
+    """Filtre une liste de lignes `sound_assets` avec `role_allows_asset` + rôles autorisés Phase 9."""
     out = []
     for r in rows:
         ok, _reason = role_allows_asset(
@@ -145,6 +145,8 @@ def filter_role_compatible(rows: list[dict[str, Any]], role_category: str) -> li
             r.get("is_pitched"), r.get("pitch_confidence"),
             r.get("ac_roughness"), r.get("air_band_energy"),
         )
+        if ok:
+            ok, _r2 = asset_allowed_for_role(r, role_category)
         if ok:
             out.append(r)
     return out
@@ -215,6 +217,16 @@ def init_db(db_path: str = DEFAULT_DB_PATH) -> sqlite3.Connection:
     # Migration v1 -> v2 : ajout des colonnes clap_embedding / modulation_profile_json.
     existing = {r[1] for r in conn.execute("PRAGMA table_info(sound_assets)").fetchall()}
     for col, decl in (("clap_embedding", "BLOB"), ("modulation_profile_json", "TEXT")):
+        if col not in existing:
+            conn.execute(f"ALTER TABLE sound_assets ADD COLUMN {col} {decl}")
+    # Phase 9 Lot 2 (migration v3, non destructive) : typage des instruments SFZ/VST
+    # (famille, rôles autorisés, multi-sampling, score d'agrément perceptuel Q_timbre).
+    for col, decl in (
+        ("instrument_family", "TEXT"),
+        ("allowed_roles_json", "TEXT"),
+        ("is_multisampled", "INTEGER"),
+        ("pleasantness_score", "REAL"),
+    ):
         if col not in existing:
             conn.execute(f"ALTER TABLE sound_assets ADD COLUMN {col} {decl}")
     # Les index ne sont créés qu'après migration complète (les vieilles bases n'ont pas
@@ -701,7 +713,46 @@ _ASSET_COLUMNS = (
     "low_band_energy", "low_mid_energy", "high_mid_energy", "air_band_energy",
     "ac_warmth", "ac_brightness", "ac_roughness", "ac_hardness", "ac_depth", "ac_boomy",
     "ac_sharpness", "embedding_blob", "clap_embedding", "modulation_profile_json",
+    "instrument_family", "allowed_roles_json", "is_multisampled", "pleasantness_score",
 )
+
+# Phase 9 Lot 2.3 — hygiène stricte des banques SFZ : familles et rôles autorisés.
+# `merry-orks` = voix d'orque (vocal_sfx) : JAMAIS sélectionnable sur chords/pad/arp/lead.
+SFZ_FAMILY_RULES: list[tuple[str, str, list[str]]] = [
+    ("merry-orks", "vocal_sfx", ["fx"]),
+    ("headroom-piano", "piano", ["keys", "pad", "lead"]),
+    ("jrhodes", "rhodes", ["keys", "pad", "lead"]),
+    ("vsco", "strings", ["pad", "lead", "keys"]),
+    ("karoryfer", "guitar_harp", ["keys", "lead", "pad"]),
+    ("freepats", "multi", ["keys", "pad", "lead", "bass_808"]),
+]
+
+
+def sfz_instrument_family(sfz_path: str) -> tuple[str, list[str], int]:
+    """(instrument_family, allowed_roles, is_multisampled) pour un .sfz (hygiène Phase 9)."""
+    low = str(sfz_path).lower().replace("\\", "/")
+    for token, family, roles in SFZ_FAMILY_RULES:
+        if token in low:
+            return family, roles, 1
+    return "multi", ["keys", "pad", "lead"], 1
+
+
+def asset_allowed_for_role(row: dict[str, Any], role_category: str) -> tuple[bool, str]:
+    """Phase 9 : si la ligne porte `allowed_roles_json`, le rôle demandé doit y figurer."""
+    raw = row.get("allowed_roles_json")
+    if not raw:
+        return True, "ok"
+    try:
+        allowed = {str(x).lower() for x in json.loads(raw)}
+    except Exception:
+        return True, "ok"
+    role = str(role_category or "").lower()
+    slot_map = {"chord_keys": "keys", "pad_atmosphere": "pad", "lead_melody": "lead",
+                "bass_sub": "bass_808", "snare_clap": "snare", "hihat_perc": "hihat"}
+    candidates = {role, slot_map.get(role, role)}
+    if candidates & allowed:
+        return True, "ok"
+    return False, f"allowed_roles={sorted(allowed)}"
 
 
 def _insert_asset_row(conn: sqlite3.Connection, row: dict[str, Any]) -> None:
@@ -761,6 +812,10 @@ def index_audio_array(
     preset_name: str | None = None,
     embedding: bytes | None = None,
     compute_embedding: bool = True,
+    instrument_family: str | None = None,
+    allowed_roles: list[str] | None = None,
+    is_multisampled: int | None = None,
+    pleasantness_score: float | None = None,
 ) -> dict[str, Any]:
     """Ingère un signal déjà en mémoire (ex. note de référence rendue pour un preset VST3/SFZ)."""
     analysis = analyze_audio(mono, sr, source_type=source_type, name=os.path.basename(file_path))
@@ -779,6 +834,17 @@ def index_audio_array(
         "clap_embedding": embedding,
         "modulation_profile_json": json.dumps(mod_profile, ensure_ascii=False) if mod_profile else None,
     }
+    if source_type == "sfz_instrument" and instrument_family is None:
+        instrument_family, allowed_roles, ms = sfz_instrument_family(file_path)
+        is_multisampled = ms
+    if instrument_family is not None:
+        row["instrument_family"] = instrument_family
+    if allowed_roles is not None:
+        row["allowed_roles_json"] = json.dumps([str(r) for r in allowed_roles])
+    if is_multisampled is not None:
+        row["is_multisampled"] = int(is_multisampled)
+    if pleasantness_score is not None:
+        row["pleasantness_score"] = float(pleasantness_score)
     _insert_asset_row(conn, row)
     return {"asset_id": asset_id, "role_category": role_category, "embedding_backend": emb_backend, **analysis}
 

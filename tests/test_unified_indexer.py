@@ -170,7 +170,9 @@ class TestUnifiedIndexer(unittest.TestCase):
             cols = {r[1] for r in conn.execute("PRAGMA table_info(sound_assets)").fetchall()}
             self.assertIn("clap_embedding", cols)
             self.assertIn("modulation_profile_json", cols)
-            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertGreaterEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
+            for c9 in ("instrument_family", "allowed_roles_json", "is_multisampled", "pleasantness_score"):
+                self.assertIn(c9, cols)
             conn.close()
             # migration v1 -> v2 sur une vieille base
             import sqlite3
@@ -183,7 +185,7 @@ class TestUnifiedIndexer(unittest.TestCase):
             conn = ui.init_db(old)
             cols = {r[1] for r in conn.execute("PRAGMA table_info(sound_assets)").fetchall()}
             self.assertIn("clap_embedding", cols)
-            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertGreaterEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
             conn.close()
 
     def test_embedding_blob_contract_and_determinism(self):

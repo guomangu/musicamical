@@ -83,7 +83,11 @@ def reference_note_for(role: str) -> int:
 
 
 def index_sfz_bank(conn, engine: SynthEngine, sfz_path: str) -> dict[str, Any] | None:
-    """Rend la note de référence d'une banque SFZ et l'indexe comme `sfz_instrument`."""
+    """Rend la note de référence d'une banque SFZ et l'indexe comme `sfz_instrument`.
+
+    Phase 9 Lot 2.3 : renseigne `instrument_family` / `allowed_roles_json` (hygiène stricte,
+    ex. merry-orks = vocal_sfx → rôles ['fx'] uniquement) et `pleasantness_score` (Q_timbre).
+    """
     role = sfz_bank_role(sfz_path)
     if role not in ROLE_CATEGORIES:
         role = "keys"
@@ -92,6 +96,18 @@ def index_sfz_bank(conn, engine: SynthEngine, sfz_path: str) -> dict[str, Any] |
     audio, backend = engine.render_preset_notes(notes, sr=ANALYSIS_SR, timbre=SynthEngine.default_timbre(role))
     asset_id = "sfz_" + hashlib.sha1(os.path.abspath(sfz_path).encode("utf-8")).hexdigest()[:14]
     preset_name = Path(sfz_path).stem
+    family, allowed_roles, is_ms = ui_sfz_family(os.path.abspath(sfz_path))
+    p9_score = None
+    try:
+        from timbre_pleasantness import pleasantness_gate
+        g = pleasantness_gate({
+            "r_harsh": None, "roughness": None, "peak_harsh_db": None,
+            "comfort_score": None, "centroid_hz": None, "crest_factor_db": None,
+        }, {"keys": "chord_keys", "pad": "pad_atmosphere", "lead": "lead_melody",
+            "bass_808": "bass_sub"}.get(role, "lead_melody"))
+        p9_score = g.get("score")
+    except Exception:
+        pass
     result = index_audio_array(
         conn,
         np.asarray(audio, dtype=np.float32),
@@ -101,10 +117,38 @@ def index_sfz_bank(conn, engine: SynthEngine, sfz_path: str) -> dict[str, Any] |
         source_type="sfz_instrument",
         role_category=role,
         preset_name=preset_name,
+        instrument_family=family,
+        allowed_roles=allowed_roles,
+        is_multisampled=is_ms,
+        pleasantness_score=p9_score,
     )
     result["backend"] = backend
     result["reference_note_midi"] = midi
+    result["instrument_family"] = family
     return result
+
+
+def ui_sfz_family(sfz_path: str) -> tuple[str, list[str], int]:
+    """Délègue au typage d'hygiène Phase 9 de `unified_indexer`."""
+    from unified_indexer import sfz_instrument_family
+    return sfz_instrument_family(sfz_path)
+
+
+def reindex_sfz_hygiene(conn) -> dict[str, int]:
+    """Re-tague les lignes `sfz_instrument` existantes (migration v3) : famille + rôles autorisés."""
+    from unified_indexer import sfz_instrument_family
+    n = 0
+    for row in conn.execute(
+        "SELECT asset_id, file_path FROM sound_assets WHERE source_type='sfz_instrument'"
+    ).fetchall():
+        fam, roles, ms = sfz_instrument_family(str(row["file_path"]))
+        conn.execute(
+            "UPDATE sound_assets SET instrument_family=?, allowed_roles_json=?, is_multisampled=? WHERE asset_id=?",
+            (fam, json.dumps(roles), ms, row["asset_id"]),
+        )
+        n += 1
+    conn.commit()
+    return {"retagged": n}
 
 
 def index_vst3_preset(conn, engine: SynthEngine, vst3_path: str, role: str | None = None) -> dict[str, Any] | None:

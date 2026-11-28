@@ -473,6 +473,10 @@ def prefer_sfz_for_intent(conn: sqlite3.Connection, intent: str) -> dict[str, An
             rows += [dict(r) for r in conn.execute(
                 "SELECT * FROM sound_assets WHERE source_type='sfz_instrument' AND role_category=? "
                 "ORDER BY indexed_at DESC LIMIT 50", (rc,)).fetchall()]
+        # Phase 9 Lot 2.3 : hygiène stricte — jamais de banque vocal_sfx (merry-orks)
+        # ni de rôle hors `allowed_roles_json` sur un rôle mélodique.
+        rows = [r for r in rows if str(r.get("instrument_family") or "").lower() not in ("vocal_sfx", "sfx", "vocal")
+                and ui.asset_allowed_for_role(r, cats[0])[0]]
         if rows:
             out[out_key] = max(rows, key=lambda r: (float(r["ac_warmth"] or 0) + float(r["ac_depth"] or 0))
                                - float(r["ac_roughness"] or 0))
