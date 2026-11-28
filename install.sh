@@ -488,6 +488,18 @@ install_native_plugins() {
     fi
   fi
 
+  # Phase 9 Lot 2 — CLI `sfizz_render` (rendu SFZ multi-samplé headless, binaire externe
+  # BSD-2-Clause invoqué en sous-processus par scripts/sfz_render.py). Non bloquant.
+  if ! have sfizz_render && ! have sfizz; then
+    if [[ $NO_SUDO -eq 0 ]] && have dnf && run_sudo dnf install -y sfizz >/dev/null 2>&1; then
+      ok "sfizz_render installé via dnf (paquet sfizz)."
+    elif [[ $NO_SUDO -eq 0 ]] && have apt-get && run_sudo apt-get install -y sfizz >/dev/null 2>&1; then
+      ok "sfizz_render installé via apt (paquet sfizz)."
+    else
+      warn "sfizz_render absent : le rendu SFZ headless (Phase 9 Lot 2) basculera sur le repli gracieux (niveau 5 + Polish)."
+    fi
+  fi
+
   rm -rf "$tmp_dl"
 
   if have gridline && [[ $CHECK_ONLY -eq 0 ]]; then

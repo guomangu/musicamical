@@ -530,3 +530,11 @@ compatibilité) par un pipeline unique inspiré de `MTG/essentia`, `AudioCommons
 
 Tests : `tests/test_sqlite_catalog.py`, `tests/test_unified_indexer.py`, `tests/test_relational_palette.py`,
 `tests/test_synth_render.py`, `tests/test_stem_corridors.py`.
+
+## Phase 9 — Qualité sonore & sélection des timbres (pyramide à 5 niveaux)
+
+Résolution sonore par piste (ordre strict) : **1.** samples projet verrouillés (`user_samples_locked`) → **2.** banques SFZ multi-samplées (`scripts/sfz_render.py`, `sfizz_render` en sous-processus externe BSD-2-Clause, MIDI expressif 480 PPQ + CC64/CC11, cache SHA-256, repli gracieux ; stems rendus dans `<projet>/rendered_stems/` avec piste MIDI source conservée `muted_source`) → **3.** synthés studio externes en worker isolé (`scripts/vst_render_worker.py`, hôte CLI externe uniquement — jamais de code GPL copié) → **4.** one-shots curatés `gl.sampler` avec invariant de repitch `|p − root_note| ≤ 5 st` (tolérance 7) et plancher basse MIDI 28 → **5.** synthés natifs `gl.*` uniquement après audition perceptuelle (`scripts/perceptual_audition.py` + `evaluate_timbre_perceptual` : 6 descripteurs psychoacoustiques, `Q_timbre < 0.55` ou `metallicity > 0.65` → SWAP) et chaîne « Organic Polish » (`scripts/timbre_polish.py`).
+
+Garde-fous honnêtes (`scripts/phase9_timbre.py`) : `total_coverage_ratio` / `melodic_real_timbre_ratio` / `native_gl_fallback_ratio` sur l'ensemble des pistes, `fallback_gate` PASS/WARN/FAIL (`sound_guard` jamais OK si FAIL ou cohérence < 0.50), sous-buckets percussifs stricts (`rim_perc` jamais de `hat/`), anti-collision chords/pad (séparation de registre +12 st open voicing), inserts obligatoires par rôle (`role_insert_chains` SSOT, 0 piste à 10 slots vides), relaxation 3 paliers + `reason_counts` dans `selection_trace`. Catalogue : migration v3 (`instrument_family`, `allowed_roles_json`, merry-orks = `vocal_sfx` banni des rôles mélodiques), `catalog_coherence.py --strict-report`, kits CC0 checksumés (`fetch_curated_sfz.py`, `fetch_curated_cc0_kits.py`), filet génératif derrière `ENABLE_MICRO_SAMPLE_FORGE=0`.
+
+Tests : `tests/test_phase9_lot1_guards.py` … `tests/test_phase9_lot6_catalog.py`.
