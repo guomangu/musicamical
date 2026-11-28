@@ -1,5 +1,5 @@
 {
-  "schema_version": "3.3",
+  "schema_version": "3.4",
   "description": "Archétypes timbraux gl.* calibrés avec presets factory vérifiés (+0.6 ct, corrélation saine, zéro doublon entre rôles) par (mix_profile, role, valence).",
   "archetypes": {
     "trap_rap:bass": {
@@ -355,6 +355,88 @@
         "cutoff_hz": 7200
       },
       "dark_overrides": {}
+    }
+  },
+  "percussion_subbuckets": {
+    "description": "Phase 9 §1.3 : scission stricte du bucket hihat_perc en sous-buckets. Un symbole Strudel rim/perc (MIDI 37/39/56/75) ne recoit jamais un sample hat/.",
+    "closed_hihat": {
+      "midi": [
+        42
+      ],
+      "symbols": [
+        "hh",
+        "chh",
+        "hat"
+      ],
+      "allowed_dirs": [
+        "hat",
+        "hihat",
+        "chh"
+      ],
+      "forbidden_dirs": [
+        "open_hat",
+        "ohh",
+        "perc",
+        "rim",
+        "rimshot",
+        "wood",
+        "snap"
+      ]
+    },
+    "open_hihat": {
+      "midi": [
+        46
+      ],
+      "symbols": [
+        "oh",
+        "ohh",
+        "open_hat"
+      ],
+      "allowed_dirs": [
+        "open_hat",
+        "ohh",
+        "hat"
+      ],
+      "min_decay_ms": 180,
+      "forbidden_dirs": [
+        "perc",
+        "rim",
+        "rimshot",
+        "wood",
+        "snap"
+      ]
+    },
+    "rim_perc": {
+      "midi": [
+        37,
+        39,
+        56,
+        75
+      ],
+      "symbols": [
+        "rim",
+        "perc",
+        "shaker",
+        "conga",
+        "snap",
+        "wood"
+      ],
+      "allowed_dirs": [
+        "perc",
+        "rim",
+        "rimshot",
+        "wood",
+        "snap",
+        "shaker",
+        "conga"
+      ],
+      "forbidden_dirs": [
+        "hat",
+        "hihat",
+        "chh",
+        "open_hat",
+        "ohh"
+      ]
     }
   }
 }

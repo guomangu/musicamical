@@ -1477,6 +1477,8 @@ def propose_palettes(
         "range_excluded": {r: 0 for r in eff_roles},
         "pleasantness_excluded": {r: 0 for r in eff_roles},
         "gate_unmeasured": {r: 0 for r in eff_roles},
+        "reason_counts": {r: {} for r in eff_roles},
+        "relaxation_tier": {r: 0 for r in eff_roles},
     }
     if has_proj_dir:
         sample_pool = _load_project_candidates(str(project_samples_dir), eff_roles, target_key=target_key, bpm=bpm,
@@ -1494,6 +1496,7 @@ def propose_palettes(
 
     # F3 + F4 + F5 : filtrage politique catégorie/nature, registre joué (S_max), et gate d'agréabilité
     filtered_sample_pool: dict[str, list[dict[str, Any]]] = {}
+    excluded_by_reason: dict[str, dict[str, list[dict[str, Any]]]] = {r: {} for r in eff_roles}
     for role in eff_roles:
         kept: list[dict[str, Any]] = []
         rng = (note_ranges or {}).get(role)
@@ -1501,12 +1504,18 @@ def propose_palettes(
             pol = candidate_policy(role, cand, valence=valence)
             if not pol["allowed"]:
                 selection_trace["policy_excluded"][role] += 1
+                reason = f"policy:{pol['reasons'][0] if pol.get('reasons') else pol['category']}"
+                selection_trace["reason_counts"][role][reason] = selection_trace["reason_counts"][role].get(reason, 0) + 1
+                excluded_by_reason[role].setdefault("policy", []).append(cand)
                 continue
             range_ok = True
             if role in MELODIC_ROLES and rng:
                 rf = register_fit(cand.get("midi_root"), rng, cand, role=role)
                 if not (rf["ok"] or rf.get("multizone_viable")):
                     selection_trace["range_excluded"][role] += 1
+                    selection_trace["reason_counts"][role]["range:S_max"] = selection_trace["reason_counts"][role].get("range:S_max", 0) + 1
+                    excluded_by_reason[role].setdefault("range", []).append(cand)
+                    cand["_register_fit"] = rf
                     continue
                 if rf.get("needs_multizone") or rf.get("multizone_viable"):
                     cand["multizone"] = True
@@ -1527,6 +1536,9 @@ def propose_palettes(
                 selection_trace["gate_unmeasured"][role] += 1
             if g["verdict"] == "SWAP":
                 selection_trace["pleasantness_excluded"][role] += 1
+                reason = f"pleasantness:{g['reasons'][0] if g.get('reasons') else 'SWAP'}"
+                selection_trace["reason_counts"][role][reason] = selection_trace["reason_counts"][role].get(reason, 0) + 1
+                excluded_by_reason[role].setdefault("pleasantness", []).append(cand)
                 continue
             cand["_policy_tier"] = pol["tier"]
             cand["_policy_bonus"] = pol["bonus"]
@@ -1541,6 +1553,46 @@ def propose_palettes(
             reverse=True,
         )
         filtered_sample_pool[role] = kept
+
+    # Phase 9 §1.2 : relaxation progressive en 3 paliers si un rôle tombe sous 3 candidats.
+    # Palier 0 = strict (défaut) ; palier 1 = réadmet les exclusions de registre résolubles
+    # en multizone ; palier 2 = réadmet les exclusions de pleasantness "FIX" avec malus tracé.
+    try:
+        from phase9_timbre import relaxation_tier_for
+        for role in eff_roles:
+            if len(filtered_sample_pool.get(role, [])) >= 3:
+                continue
+            tier = relaxation_tier_for(len(filtered_sample_pool.get(role, [])), floor=3)
+            selection_trace["relaxation_tier"][role] = max(tier, 1)
+            for cand in excluded_by_reason.get(role, {}).get("range", []):
+                rf = cand.get("_register_fit") or register_fit(cand.get("midi_root"), (note_ranges or {}).get(role), cand, role=role)
+                if rf.get("multizone_viable") or rf.get("ok"):
+                    cand["multizone"] = True
+                    cand["_relaxation_penalty"] = 0.10
+                    filtered_sample_pool[role].append(cand)
+            if len(filtered_sample_pool.get(role, [])) < 3:
+                selection_trace["relaxation_tier"][role] = 2
+                for cand in excluded_by_reason.get(role, {}).get("pleasantness", []):
+                    g = pleasantness_gate({
+                        "r_harsh": cand.get("r_harsh"), "roughness": cand.get("roughness"),
+                        "peak_harsh_db": cand.get("peak_harsh_db"), "comfort_score": cand.get("comfort_score"),
+                        "centroid_hz": cand.get("centroid_hz"), "crest_factor_db": cand.get("crest_factor_db"),
+                        "sample_nature": cand.get("sample_nature"), "category": cand.get("category"),
+                        "inharmonicity": cand.get("inharmonicity"), "filepath": cand.get("filepath"),
+                    }, role)
+                    if g["verdict"] == "FIX":
+                        cand["_relaxation_penalty"] = 0.25
+                        cand["_gate_verdict"] = "FIX"
+                        filtered_sample_pool[role].append(cand)
+            filtered_sample_pool[role].sort(
+                key=lambda x: (
+                    0.55 * x["role_score"] + 0.30 * x["comfort_score"] + float(x.get("_policy_bonus", 0.0))
+                    - float(x.get("_relaxation_penalty", 0.0))
+                ),
+                reverse=True,
+            )
+    except Exception:
+        pass
     sample_pool = filtered_sample_pool
     selection_trace["n_sample_candidates"] = {r: len(sample_pool.get(r, [])) for r in eff_roles}
     selection_trace["total_excluded"] = (

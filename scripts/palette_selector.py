@@ -134,6 +134,17 @@ def _fetch(conn: sqlite3.Connection, role: str, limit: int = 200) -> list[dict[s
     # (jamais de sample tonal / dossier `other/` en kick, snare, hihat ou perc).
     if role in ui.PERC_ROLE_CATEGORIES:
         rows = ui.filter_role_compatible(rows, role)
+    # Phase 9 §1.3 (P5) : sous-buckets percussifs strictement distincts — un rôle `perc`
+    # (symbole Strudel `rim`/`perc`, MIDI 37/39/56/75) ne peut JAMAIS recevoir un sample `hat/`.
+    try:
+        from phase9_timbre import bucket_allows_path
+        if role == "perc":
+            rows = [r for r in rows if bucket_allows_path("rim_perc", str(r.get("file_path") or ""))[0]]
+        elif role == "hihat":
+            rows = [r for r in rows if bucket_allows_path("closed_hihat", str(r.get("file_path") or ""))[0]
+                    or bucket_allows_path("open_hihat", str(r.get("file_path") or ""))[0]]
+    except Exception:
+        pass
     return rows
 
 

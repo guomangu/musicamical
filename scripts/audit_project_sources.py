@@ -360,22 +360,33 @@ def sample_fallback_gate(
     min_ratio: float = 0.7,
     allow_override: bool = False,
     s_max_violations: int = 0,
+    phase9: bool = True,
+    intent: str = "",
+    soundbanks_dir: str | None = None,
+    timbre_coherence_score: float | None = None,
 ) -> dict[str, Any]:
     """Quality gate anti-fallback-silencieux (chantier P0 + v4.2 F8) : si l'index/palette dispose de
     samples valides pour les rôles demandés mais que des pistes retombent sur
     `gridline_native`, lever un avertissement explicite — et échouer si
     `samples_used / tracks_with_available_samples < min_ratio` (sauf override explicite
-    `--allow-synth-fallback` / ALLOW_SYNTH_FALLBACK=1) OU si > 1 piste a un `S_max` hors cap."""
+    `--allow-synth-fallback` / ALLOW_SYNTH_FALLBACK=1) OU si > 1 piste a un `S_max` hors cap.
+
+    Phase 9 (§1.1) : ajoute les métriques honnêtes sur l'ENSEMBLE des pistes
+    (`total_coverage_ratio`, `melodic_real_timbre_ratio`, `native_gl_fallback_ratio`) via
+    `phase9_timbre.evaluate_fallback_gate`. Le gate vaut FAIL si un rôle mélodique retombe
+    sur `gl.*` alors que des samples/SFZ/VST sont disponibles, WARN si
+    `native_gl_fallback_ratio > 0.25` (avec au moins un vrai timbre audio utilisé)."""
     slot_for = slot_for or {
         "kick": "kick", "snare": "snare_clap", "clap": "snare_clap", "hihat": "hihat_perc",
-        "hat": "hihat_perc", "perc": "hihat_perc", "bass": "bass_sub", "808": "bass_sub",
+        "hat": "hihat_perc", "open_hat": "hihat_perc", "perc": "hihat_perc", "rim": "hihat_perc",
+        "bass": "bass_sub", "808": "bass_sub",
         "sub": "bass_sub", "chords": "chord_keys", "keys": "chord_keys", "pad": "pad_atmosphere",
-        "lead": "lead_melody", "melody": "lead_melody", "counter": "lead_melody", "fx": "fx",
+        "lead": "lead_melody", "melody": "lead_melody", "counter": "lead_melody", "arp": "lead_melody", "fx": "fx",
     }
     slots = (palette.get("slots") or []) if isinstance(palette, dict) else []
     role_avail: dict[str, bool] = {}
     for s in slots:
-        if isinstance(s, dict) and s.get("source_type") in ("sample", "project_sample") and s.get("filepath"):
+        if isinstance(s, dict) and s.get("source_type") in ("sample", "project_sample", "sfz", "vst") and (s.get("filepath") or s.get("sfz_path") or s.get("path")):
             role_avail[str(s.get("role"))] = True
     tracks = [t for t in (blueprint.get("tracks") or []) if isinstance(t, dict)]
     n_samples = 0
@@ -396,10 +407,9 @@ def sample_fallback_gate(
     n_avail = len(avail_tracks)
     ratio = (n_samples / n_avail) if n_avail else 1.0
     ratio_ok = (not fallback_tracks) or ratio >= min_ratio or allow_override or n_avail == 0
-    # F8: > 1 piste avec S_max hors cap fait échouer le gate quel que soit le ratio de samples
     shift_ok = int(s_max_violations or 0) <= 1
     passed = bool(ratio_ok and shift_ok)
-    return {
+    result: dict[str, Any] = {
         "passed": passed,
         "gate": "PASS" if passed else "FAIL",
         "n_samples": n_samples,
@@ -410,6 +420,49 @@ def sample_fallback_gate(
         "fallback_tracks": fallback_tracks,
         "allow_override": bool(allow_override),
     }
+    if phase9:
+        try:
+            from phase9_timbre import evaluate_fallback_gate, MELODIC_SLOT_ROLES
+
+            root = os.environ.get("AI_STUDIO_DIR") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            sb_dir = soundbanks_dir or os.path.join(root, "soundbanks", "sfz")
+            sfz_on_disk = bool(sb_dir and os.path.isdir(sb_dir) and any(
+                f.lower().endswith(".sfz") for _dp, _dn, fns in os.walk(sb_dir) for f in fns
+            ))
+            melodic_avail = any(slot in MELODIC_SLOT_ROLES for slot in role_avail)
+            p9 = evaluate_fallback_gate(
+                tracks,
+                intent=intent,
+                melodic_samples_available=melodic_avail,
+                sfz_on_disk=sfz_on_disk,
+                vst_on_disk=False,
+                timbre_coherence_score=timbre_coherence_score,
+                slot_for=slot_for,
+            )
+            by_track = {f.get("track"): f for f in fallback_tracks}
+            for ft in p9["fallback_tracks"]:
+                if ft.get("track") in by_track:
+                    by_track[ft["track"]]["reason"] = ft.get("reason", by_track[ft["track"]].get("reason"))
+                    by_track[ft["track"]]["timbre_class"] = ft.get("timbre_class")
+                else:
+                    fallback_tracks.append(ft)
+            result["fallback_tracks"] = fallback_tracks
+            result.update({
+                "total_coverage_ratio": p9["total_coverage_ratio"],
+                "melodic_real_timbre_ratio": p9["melodic_real_timbre_ratio"],
+                "native_gl_fallback_ratio": p9["native_gl_fallback_ratio"],
+                "fallback_gate_phase9": p9["gate"],
+                "fallback_gate_reasons": p9["reasons"],
+            })
+            if not allow_override:
+                order = {"PASS": 0, "WARN": 1, "FAIL": 2}
+                worst = max((result["gate"], p9["gate"]), key=lambda g: order[g])
+                if order[worst] > order[result["gate"]]:
+                    result["gate"] = worst
+                    result["passed"] = worst != "FAIL"
+        except Exception:
+            pass
+    return result
 
 
 def main() -> None:

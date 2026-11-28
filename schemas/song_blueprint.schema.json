@@ -369,7 +369,9 @@
               "gridline_native",
               "sample",
               "vocaloid",
-              "loop"
+              "loop",
+              "sfz",
+              "vst_rendered"
             ]
           },
           "plugin": {
@@ -412,6 +414,25 @@
           "multizone": {
             "type": "boolean",
             "description": "When true, song_builder automatically splits the tonal gl.sampler track into 2-3 pre-transposed formant-preserved pitch zones (<= +/-4 st varispeed per zone)."
+          },
+          "sfz_path": {
+            "type": "string",
+            "description": "Phase 9 Lot 2 : banque SFZ multi-samplée rendue en stem WAV (source_type='sfz')."
+          },
+          "vst_preset_path": {
+            "type": "string",
+            "description": "Phase 9 Lot 5 : preset VST3 rendu par worker isolé (source_type='vst_rendered')."
+          },
+          "rendered_stem": {
+            "type": "string",
+            "description": "Chemin du stem WAV rendu (SFZ/VST) routé sur la tranche mixeur dédiée ; la piste MIDI source reste conservée (muted) pour l'éditabilité."
+          },
+          "plugin_params": {
+            "type": "object"
+          },
+          "muted_source": {
+            "type": "boolean",
+            "description": "Piste MIDI source conservée mais mutée quand un stem WAV rendu (SFZ/VST) joue à sa place."
           }
         },
         "allOf": [

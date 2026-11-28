@@ -985,6 +985,20 @@ def enforce_blueprint_sample_fit(
                 elif rf.get("needs_multizone"):
                     tr["multizone"] = True
 
+        if pitches and tr.get("root_note") is not None:
+            try:
+                from phase9_timbre import repitch_violations
+                rv = repitch_violations(pitches, tr.get("root_note"))
+                if rv:
+                    hard = [v for v in rv if v["severity"] == "hard"]
+                    worst = max(abs(v["delta_st"]) for v in rv)
+                    if hard:
+                        violations.append(f"repitch_hard(|d|max={worst}>{7})")
+                    else:
+                        violations.append(f"repitch_soft(|d|max={worst}>{5})")
+            except Exception:
+                pass
+
         if pleasantness_gate is not None and entry is not None:
             g = pleasantness_gate({
                 "r_harsh": entry.get("r_harsh"),
@@ -1034,6 +1048,16 @@ def enforce_blueprint_sample_fit(
                     use_mz = True
                 elif rf_rep.get("needs_multizone"):
                     use_mz = True
+                if shift_st in (-12, 12) or pitches:
+                    try:
+                        from phase9_timbre import median_pitch
+                        med = median_pitch(pitches)
+                        if med is not None and int(eff_rn) is not None:
+                            best_k = min((-1, 0, 1), key=lambda k: abs(int(eff_rn) + 12 * k - med))
+                            if best_k != 0:
+                                shift_st = 12 * best_k
+                    except Exception:
+                        pass
                 if shift_st in (-12, 12):
                     derived = prepare_octave_shifted_sample(new_fp, write_diag_dir, int(eff_rn), shift_st // 12)
                     if derived is not None:

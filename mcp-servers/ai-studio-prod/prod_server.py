@@ -1190,6 +1190,9 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
             min_ratio=0.7,
             allow_override=allow_fallback,
             s_max_violations=s_max_violations,
+            intent=str(intent or bp.get("intent") or ""),
+            timbre_coherence_score=(chosen.get("timbre_coherence") or {}).get("score")
+            if isinstance(chosen.get("timbre_coherence"), dict) else None,
         )
         gate_res["n_samples"] = n_samples
         gate_res["sample_coverage_ratio"] = round(
@@ -1200,6 +1203,12 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
         ratio_pass = bool(gate_res["passed"] or allow_fallback or gate_res["n_tracks_with_available_samples"] == 0)
         gate_res["passed"] = bool(ratio_pass and s_max_violations <= 1)
         gate_res["gate"] = "PASS" if gate_res["passed"] else "FAIL"
+        p9_gate = str(gate_res.get("fallback_gate_phase9") or "PASS")
+        if not allow_fallback and p9_gate in ("WARN", "FAIL"):
+            order = {"PASS": 0, "WARN": 1, "FAIL": 2}
+            worst = max((gate_res["gate"], p9_gate), key=lambda g: order.get(g, 0))
+            gate_res["gate"] = worst
+            gate_res["passed"] = worst != "FAIL"
         fallback_tracks = gate_res["fallback_tracks"]
         sel_trace = res.get("selection_trace") or {}
         n_excluded = int(sel_trace.get("total_excluded") or 0)
@@ -1231,6 +1240,9 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
             "sample_coverage_ratio": gate_res["sample_coverage_ratio"],
             "fallback_gate": gate_res["gate"],
             "fallback_tracks": fallback_tracks,
+            "total_coverage_ratio": gate_res.get("total_coverage_ratio"),
+            "melodic_real_timbre_ratio": gate_res.get("melodic_real_timbre_ratio"),
+            "native_gl_fallback_ratio": gate_res.get("native_gl_fallback_ratio"),
             "selection_trace": sel_trace,
             "timbre_coherence": chosen.get("timbre_coherence"),
             "project_samples_dir": proj_samples,
@@ -1238,6 +1250,16 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
             "sound_guard": sg_compact,
             "musical_safety": ms_compact,
         }
+        if gate_res.get("fallback_gate") == "FAIL" or (
+            isinstance(chosen.get("timbre_coherence"), dict)
+            and float((chosen.get("timbre_coherence") or {}).get("score") or 1.0) < 0.50
+        ):
+            sg_compact = dict(sg_compact)
+            sg_compact["status"] = "FAIL" if gate_res.get("fallback_gate") == "FAIL" else "WARN"
+            sg_compact["summary_line"] = str(sg_compact.get("summary_line") or "").replace(
+                "sound_guard=OK", f"sound_guard={sg_compact['status']}"
+            ) or f"sound_guard={sg_compact['status']}"
+            bp["palette"]["sound_guard"] = sg_compact
         out.update({
             "resolved": True,
             "palette_id": chosen.get("palette_id"),

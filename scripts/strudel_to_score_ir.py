@@ -511,10 +511,17 @@ def apply_register_guards(
     bass_modes: dict[str, str] | None = None,
     valence: float = 0.0,
     sections: list | None = None,
+    mix_profile: str | None = None,
 ) -> dict[str, int]:
     report = {"bass_register_clamped": 0, "bass_root_locked": 0, "lead_apex_clamped": 0, "chords_revoiced": 0,
               "mono_onset_dedup": dedup_mono_onsets(tracks)}
     bmodes = bass_modes or {}
+    try:
+        from phase9_timbre import bass_register_for_profile, BASS_FLOOR_MIDI
+        bass_reg = bass_register_for_profile(mix_profile)
+    except Exception:
+        bass_reg = BASS_REGISTER
+        BASS_FLOOR_MIDI = 28
     for name, notes in tracks.items():
         role = classify_role(name)
         if role == "bass":
@@ -527,12 +534,12 @@ def apply_register_guards(
                     cidx = segment_index_for_beat(grid, float(ev["start"]))
                     seg = grid[cidx] if 0 <= cidx < len(grid) else grid[0]
                     root_pc = int(seg.get("bass_pc", seg.get("root_pc", 0))) % 12
-                    target = fold_into_register(36 + root_pc, *BASS_REGISTER)
+                    target = max(fold_into_register(36 + root_pc, *bass_reg), BASS_FLOOR_MIDI)
                     if target != curp:
                         report["bass_root_locked"] += 1
                         ev["pitch"] = target
                     continue
-                newp = fold_into_register(curp, *BASS_REGISTER)
+                newp = max(fold_into_register(curp, *bass_reg), BASS_FLOOR_MIDI)
                 if newp != curp:
                     report["bass_register_clamped"] += 1
                     ev["pitch"] = newp
@@ -792,7 +799,8 @@ def build_score_ir_from_strudel(
     # v4.1 : la mutation se mesure APRES expansion des accords (by design), AVANT les garde-fous
     pre_pitches = {k: sorted(int(n["pitch"]) for n in v) for k, v in tracks.items()}
     guard_report = apply_register_guards(tracks, grid, bpb, bass_modes=bass_modes,
-                                          valence=valence, sections=_sections)
+                                          valence=valence, sections=_sections,
+                                          mix_profile=str(meta.get("mix_profile") or bp.get("mix_profile") or ""))
     guard_report["chord_symbols_expanded"] = n_chord_notes
     post_pitches = {k: sorted(int(n["pitch"]) for n in v) for k, v in tracks.items()}
     phrase_transposed = guard_report.get("lead_phrase_transposed_by_track") or {}
