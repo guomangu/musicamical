@@ -247,3 +247,31 @@ def palette_scoring_weights(explicit_path: str | None = None) -> dict[str, float
         "lambda": float(w.get("lambda_fallback_penalty", 0.25)),
         "coverage_saturation": float(w.get("coverage_saturation", 0.85)),
     }
+
+
+def role_insert_chains(profile: str = "trap_rap", explicit_path: str | None = None) -> dict[str, Any]:
+    """Phase 9 Lot 3 (spec §3.1) — chaînes d'inserts minimales obligatoires par rôle,
+    avec overrides par profil de mixage (SSOT `config/mix_profiles.json`)."""
+    section = load_mix_config(explicit_path).get("role_insert_chains", {}) or {}
+    chains = dict(section.get("chains", {}) or {})
+    overrides = (section.get("per_profile_overrides", {}) or {}).get(str(profile), {}) or {}
+    out: dict[str, Any] = {}
+    for role, chain in chains.items():
+        merged = dict(chain)
+        ov = overrides.get(role)
+        if isinstance(ov, dict):
+            merged.update(ov)
+        out[role] = merged
+    return out
+
+
+def role_insert_chain_for(role: str, profile: str = "trap_rap", explicit_path: str | None = None) -> dict[str, Any]:
+    """Chaîne d'inserts pour un rôle donné (alias canonique + repli 'fx')."""
+    chains = role_insert_chains(profile, explicit_path)
+    r = str(role or "").strip().lower()
+    for key in (r, r.replace("_melody", "").replace("_atmosphere", "").replace("_keys", ""),
+                {"bass_sub": "bass", "snare_clap": "snare", "hihat_perc": "hihat",
+                 "lead_melody": "lead", "chord_keys": "chords", "pad_atmosphere": "pad"}.get(r, r)):
+        if key in chains:
+            return chains[key]
+    return chains.get("fx", {})

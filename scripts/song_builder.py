@@ -331,6 +331,41 @@ def eq_music_pocket(
     ])
 
 
+def phase9_role_insert_params(ch: "ChannelSpec", profile: str = "trap_rap", valence: float = 0.0,
+                               slot: int = 1) -> list[tuple[str, Any]]:
+    """Phase 9 Lot 3 (§3.1) — chaîne d'inserts minimale OBLIGATOIRE du rôle (SSOT
+    `config/mix_profiles.json → role_insert_chains`) : HPF + LPF + cuts préventifs en
+    bandes `gl.eq`, pour qu'aucune piste active n'ait ses 10 slots d'inserts vides.
+    Le LPF est abaissé (`lpf_hz_bright_source`) si la source est un synthé brillant gl.*."""
+    from mix_config import role_insert_chain_for
+
+    role = str(ch.role or "").lower()
+    chain = role_insert_chain_for(role, profile) or {}
+    if not chain:
+        return []
+    bands: list[tuple[Any, ...]] = []
+    band_idx = 1
+    hpf = float(chain.get("hpf_hz") or 0.0)
+    if hpf > 0.0:
+        bands.append((band_idx, "hpf", hpf))
+        band_idx += 1
+    lpf = float(chain.get("lpf_hz") or 0.0)
+    bright_source = (ch.plugin != "gl.sampler") and float(ch.cutoff_hz or 16000.0) >= 8000.0
+    if bright_source and chain.get("lpf_hz_bright_source"):
+        lpf = min(lpf, float(chain["lpf_hz_bright_source"]))
+    if lpf > 0.0 and band_idx <= 6:
+        bands.append((band_idx, "lpf", lpf))
+        band_idx += 1
+    for cut in chain.get("cuts") or []:
+        if band_idx > 6:
+            break
+        bands.append((band_idx, "peak", float(cut["freq_hz"]), float(cut.get("gain_db", -2.0)), float(cut.get("q", 1.2))))
+        band_idx += 1
+    if not bands:
+        return []
+    return eq_insert(int(ch.mixer), bands, slot=slot)
+
+
 def eq_kick_clean(mixer: int, hpf_hz: float = 30.0, sub_cut_db: float = 0.0, punch_db: float = 3.0) -> list[tuple[str, Any]]:
     """Standard Trap/Rap kick EQ (audit rap_ombre_134 P2-7) : HPF 28-30 Hz, AUCUN cut à 50 Hz
     (la fondamentale 45-70 Hz du kick reste intacte), cut 210 Hz réduit à -2 dB, punch 95 Hz.
@@ -744,6 +779,21 @@ def build_gridline_project(
                 for pname, pval in ch.plugin_params.items():
                     if str(pname) in valid_params:
                         param_changes.append((f"channel/{idx}/{pname}", pval))
+
+        # Phase 9 Lot 3 : chaîne d'inserts obligatoire par rôle — aucune piste active
+        # ne doit garder ses 10 slots d'effets vides (P7). Slot 2 si un LPF auto occupe déjà le slot 1.
+        try:
+            for idx, ch in enumerate(channels, start=1):
+                if ch.mixer in auto_insert_eq_mixers or ch.mixer in (insert_eq_mixers or []):
+                    p9_params = phase9_role_insert_params(ch, profile, valence, slot=2)
+                else:
+                    p9_params = phase9_role_insert_params(ch, profile, valence, slot=1)
+                    if p9_params:
+                        auto_insert_eq_mixers.append(ch.mixer)
+                if p9_params:
+                    auto_insert_lpf_params.extend(p9_params)
+        except Exception:
+            pass
 
         if patches:
             mcp.call("patch", {"patches": patches})
