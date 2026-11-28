@@ -548,6 +548,20 @@ def select_palette(
     return result
 
 
+
+def apply_perceptual_gate(selection_trace: dict[str, Any], audition_result: dict[str, Any]) -> dict[str, Any]:
+    """Phase 9 §4.3 : écrit les rejets perceptuels RÉELS dans `selection_trace.pleasantness_excluded`
+    (avec diagnostics chiffrés Q_timbre / metallicity) après l'audition des Top-3 candidats."""
+    for role, rr in (audition_result.get("roles") or {}).items():
+        excl = rr.get("pleasantness_excluded") or []
+        if excl:
+            cur = selection_trace.setdefault("pleasantness_excluded", {})
+            cur[role] = int(cur.get(role, 0)) + len(excl)
+            selection_trace.setdefault("perceptual_exclusions", {})[role] = excl
+    selection_trace["perceptual_audition_done"] = True
+    return selection_trace
+
+
 def search_assets_hybrid(
     conn: sqlite3.Connection,
     query: str,

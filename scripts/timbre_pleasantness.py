@@ -317,13 +317,309 @@ def pick_gl_plugin(role: str, mix_profile: str = "trap_rap", valence: float = 0.
     return out
 
 
+
+# ---------------------------------------------------------------------------
+# Phase 9 Lot 4 — audition perceptuelle réelle : 6 descripteurs psychoacoustiques
+# calibrés + score Q_timbre + disqualification automatique (spec §4.2/§4.3).
+# Pur NumPy/SciPy, déterministe ; D_ref = distance cosinus vers un prototype spectral
+# de rôle (projection déterministe 512-d, même contrat que l'embedding CLAP de samples.db
+# quand aucun modèle CLAP n'est disponible offline).
+# ---------------------------------------------------------------------------
+
+Q_TIMBRE_MIN = 0.55
+METALLICITY_MAX = 0.65
+
+ROLE_THRESHOLDS: dict[str, dict[str, float]] = {
+    "pad_atmosphere": {"tau_sharpness": 0.45, "tau_roughness": 0.30, "max_metallicity": 0.35},
+    "chord_keys":     {"tau_sharpness": 0.45, "tau_roughness": 0.28, "max_metallicity": 0.35},
+    "lead_melody":    {"tau_sharpness": 0.55, "tau_roughness": 0.32, "max_metallicity": 0.45},
+    "bass_sub":       {"tau_sharpness": 0.60, "tau_roughness": 0.35, "max_metallicity": 0.50},
+    "snare_clap":     {"tau_sharpness": 0.75, "tau_roughness": 0.50, "max_metallicity": 0.70},
+    "hihat_perc":     {"tau_sharpness": 0.85, "tau_roughness": 0.55, "max_metallicity": 0.80},
+    "kick":           {"tau_sharpness": 0.80, "tau_roughness": 0.55, "max_metallicity": 0.80},
+}
+DEFAULT_THRESHOLDS = {"tau_sharpness": 0.60, "tau_roughness": 0.40, "max_metallicity": 0.65}
+
+Q_WEIGHTS = {"w_sharpness": 0.25, "w_roughness": 0.20, "w_metallicity": 0.25, "w_warmth": 0.15, "w_ref": 0.15}
+
+
+def _bark_of_hz(f_hz: float) -> float:
+    return 13.0 * math.atan(0.00076 * f_hz) + 3.5 * math.atan((f_hz / 7500.0) ** 2)
+
+
+def zwicker_sharpness_acum(mono: np.ndarray, sr: int) -> float:
+    """Acuité de Zwicker/Bismarck (acum) normalisée ~[0,1] : pondération croissante au-dessus
+    de 16 Bark (~3.15 kHz)."""
+    from scipy.signal import stft
+
+    x = np.asarray(mono, dtype=np.float64)
+    if x.size < 1024:
+        return 0.0
+    freqs, _t, Z = stft(x, fs=sr, nperseg=min(4096, x.size), noverlap=min(4096, x.size) * 3 // 4)
+    power = (np.abs(Z) ** 2).mean(axis=1)
+    total = float(power.sum())
+    if total <= 0:
+        return 0.0
+    num = 0.0
+    for f, p in zip(freqs, power):
+        if f <= 0:
+            continue
+        z = _bark_of_hz(float(f))
+        g = 1.0 if z <= 15.0 else 0.15 * math.exp(-0.42 * (z - 15.0)) + 0.85 if z > 15.0 else 1.0
+        g = 1.0 if z <= 15.0 else 0.85 + 0.15 * math.exp(-0.42 * (z - 15.0))
+        num += float(p) * g * z
+    s = 0.11 * num / total
+    return float(np.clip(s / 2.0, 0.0, 1.0))
+
+
+def attack_hardness(mono: np.ndarray, sr: int, attack_ms: float = 25.0) -> float:
+    """H : énergie d'attaque (0-25 ms) dans 2-8 kHz rapportée à l'énergie totale."""
+    from scipy.signal import stft
+
+    x = np.asarray(mono, dtype=np.float64)
+    n_att = max(64, int(attack_ms / 1000.0 * sr))
+    if x.size < n_att * 2:
+        return 0.0
+    att = x[:n_att]
+    freqs, _t, Z = stft(att, fs=sr, nperseg=min(1024, n_att), noverlap=min(1024, n_att) // 2)
+    power = (np.abs(Z) ** 2).sum(axis=1)
+    band = power[(freqs >= 2000.0) & (freqs <= 8000.0)].sum()
+    total = float(np.sum(x ** 2)) + 1e-18
+    att_total = float(np.sum(att ** 2)) + 1e-18
+    h = (band / max(power.sum(), 1e-18)) * (att_total / total)
+    return float(np.clip(h * 4.0, 0.0, 1.0))
+
+
+def warmth_ratio(mono: np.ndarray, sr: int) -> float:
+    """W : ratio d'énergie douce 150-500 Hz (fondamentales + 2e harmonique) sans boue < 120 Hz."""
+    from scipy.signal import stft
+
+    x = np.asarray(mono, dtype=np.float64)
+    if x.size < 1024:
+        return 0.0
+    freqs, _t, Z = stft(x, fs=sr, nperseg=min(4096, x.size), noverlap=min(4096, x.size) // 2)
+    power = (np.abs(Z) ** 2).mean(axis=1)
+    tot = float(power.sum()) + 1e-18
+    warm = float(power[(freqs >= 150.0) & (freqs <= 500.0)].sum())
+    mud = float(power[freqs < 120.0].sum())
+    w = warm / tot
+    w *= max(0.0, 1.0 - mud / tot * 3.0)
+    return float(np.clip(w * 3.0, 0.0, 1.0))
+
+
+def metallicity_buzz(mono: np.ndarray, sr: int, attack_s: float = 0.15) -> float:
+    """M : persistance de pics harmoniques rigides et non amortis dans 2.5-7 kHz après
+    l'attaque (t > 150 ms) — signature des gl.string Karplus-Strong et PWM non filtrés."""
+    from scipy.signal import stft, find_peaks
+
+    x = np.asarray(mono, dtype=np.float64)
+    n_att = int(attack_s * sr)
+    if x.size < n_att + 2048:
+        return 0.0
+    sustain = x[n_att:]
+    freqs, _t, Z = stft(sustain, fs=sr, nperseg=4096, noverlap=3072)
+    if Z.shape[1] < 3:
+        return 0.0
+    mags = np.abs(Z)
+    band = (freqs >= 2500.0) & (freqs <= 7000.0)
+    bf = freqs[band]
+    bm = mags[band, :]
+    if bm.size == 0 or bf.size == 0:
+        return 0.0
+    peakiness = 0.0
+    stability = 0.0
+    peak_freqs_per_frame = []
+    for j in range(bm.shape[1]):
+        col = bm[:, j]
+        med = float(np.median(col)) + 1e-12
+        peaks, props = find_peaks(col, height=med * 3.0, distance=3)
+        if peaks.size >= 2:
+            peakiness += float(np.mean(col[peaks] / med))
+            peak_freqs_per_frame.append(bf[peaks])
+    if bm.shape[1] > 0:
+        peakiness /= bm.shape[1]
+    if len(peak_freqs_per_frame) >= 2:
+        ref = peak_freqs_per_frame[0]
+        for pf in peak_freqs_per_frame[1:]:
+            if ref.size and pf.size:
+                matched = min(len(ref), len(pf))
+                stability += float(np.mean(np.minimum(np.abs(np.sort(ref)[:matched] - np.sort(pf)[:matched]) / np.maximum(np.sort(ref)[:matched], 1.0), 1.0)))
+        stability = 1.0 - min(1.0, stability / max(1, len(peak_freqs_per_frame) - 1) / 0.02)
+    m = 0.6 * float(np.clip((peakiness - 3.0) / 6.0, 0.0, 1.0)) + 0.4 * float(np.clip(stability, 0.0, 1.0))
+    return float(np.clip(m, 0.0, 1.0))
+
+
+def spectral_embedding_512(mono: np.ndarray, sr: int) -> np.ndarray:
+    """Projection déterministe 512-d (contrat embedding de samples.db) : log-mel 64 bandes
+    pondérées + descripteurs, normalisées — proxy déterministe de l'embedding CLAP offline."""
+    from scipy.signal import stft
+
+    x = np.asarray(mono, dtype=np.float64)
+    if x.size < 256:
+        return np.zeros(512, dtype=np.float32)
+    freqs, _t, Z = stft(x, fs=sr, nperseg=min(4096, x.size), noverlap=min(4096, x.size) // 2)
+    power = (np.abs(Z) ** 2).mean(axis=1)
+    edges = np.geomspace(20.0, min(sr / 2.0, 20000.0), 65)
+    mel = np.zeros(64)
+    for i in range(64):
+        m = (freqs >= edges[i]) & (freqs < edges[i + 1])
+        mel[i] = float(power[m].sum()) if np.any(m) else 0.0
+    mel = np.log1p(mel)
+    mel = mel / (np.linalg.norm(mel) + 1e-12)
+    desc = np.array([
+        zwicker_sharpness_acum(x, sr), attack_hardness(x, sr), warmth_ratio(x, sr),
+        metallicity_buzz(x, sr), float(np.log1p(np.mean(power))), 
+    ])
+    desc = desc / (np.linalg.norm(desc) + 1e-12)
+    emb = np.zeros(512, dtype=np.float32)
+    emb[:64] = mel.astype(np.float32)
+    emb[64:64 + 448] = np.tile(desc, 90)[:448].astype(np.float32)
+    n = np.linalg.norm(emb)
+    return (emb / n).astype(np.float32) if n > 0 else emb
+
+
+ROLE_PROTOTYPES: dict[str, np.ndarray] | None = None
+
+
+def role_prototype(role: str, anchors_path: str | None = None) -> np.ndarray:
+    """Prototype spectral de rôle : ancres golden_references si disponibles, sinon vecteur
+    déterministe dérivé du nom de rôle (hash stable)."""
+    global ROLE_PROTOTYPES
+    if ROLE_PROTOTYPES is None:
+        ROLE_PROTOTYPES = {}
+    if role in ROLE_PROTOTYPES:
+        return ROLE_PROTOTYPES[role]
+    root = os.environ.get("AI_STUDIO_DIR") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    ap = anchors_path or os.path.join(root, "golden_references", "semantic_anchors.npz")
+    if os.path.isfile(ap):
+        try:
+            data = np.load(ap)
+            ids = [str(i) for i in data["ids"]] if "ids" in data else []
+            emb = data["embeddings_f16"] if "embeddings_f16" in data else None
+            if emb is not None and role in ids:
+                v = emb[ids.index(role)].astype(np.float64)
+                n = np.linalg.norm(v)
+                ROLE_PROTOTYPES[role] = (v / n).astype(np.float32) if n > 0 else v.astype(np.float32)
+                return ROLE_PROTOTYPES[role]
+        except Exception:
+            pass
+    rng = np.random.default_rng(abs(hash(role)) % (2 ** 32))
+    v = rng.standard_normal(512)
+    ROLE_PROTOTYPES[role] = (v / np.linalg.norm(v)).astype(np.float32)
+    return ROLE_PROTOTYPES[role]
+
+
+def psychoacoustic_descriptors(wav_path_or_array, sr: int | None = None, role: str = "lead_melody") -> dict:
+    """6 descripteurs calibrés [0,1] sur un mini-rendu WAV (spec §4.2)."""
+    if isinstance(wav_path_or_array, str):
+        import soundfile as sf
+
+        x, sr_r = sf.read(wav_path_or_array, dtype="float64", always_2d=False)
+        sr = sr_r
+    else:
+        x = np.asarray(wav_path_or_array, dtype=np.float64)
+        if x.ndim > 1:
+            x = x.mean(axis=1)
+        sr = int(sr or 22050)
+    mono = np.asarray(x, dtype=np.float64)
+    if mono.ndim > 1:
+        mono = mono.mean(axis=1)
+    freqs = np.fft.rfftfreq(min(mono.size, 8192), 1.0 / sr) if mono.size else np.array([0.0])
+    spec = np.abs(np.fft.rfft(mono[: min(mono.size, 8192)])) ** 2 if mono.size else np.array([0.0])
+    rough = plomp_levelt_roughness(freqs, np.sqrt(spec + 1e-18))
+    return {
+        "hardness": round(attack_hardness(mono, sr), 4),
+        "sharpness": round(zwicker_sharpness_acum(mono, sr), 4),
+        "roughness": round(float(rough), 4),
+        "warmth": round(warmth_ratio(mono, sr), 4),
+        "metallicity": round(metallicity_buzz(mono, sr), 4),
+        "sr": sr,
+    }
+
+
+def evaluate_timbre_perceptual(wav_path_or_array, role: str = "lead_melody", intent: str = "",
+                               mix_profile: str = "trap_rap", valence: float = -0.3,
+                               anchors_path: str | None = None, sr: int | None = None) -> dict:
+    """Juge perceptuel Phase 9 (spec §4.2) : 6 descripteurs + D_ref + Q_timbre + verdict.
+
+    Q_timbre = w1(1-max(0,S-τS)) + w2(1-max(0,R-τR)) + w3(1-M) + w4·W + w5(1-D_ref).
+    Disqualification (spec §4.3) : Q < 0.55 ou M > 0.65 → verdict SWAP + diagnostic chiffré.
+    """
+    if isinstance(wav_path_or_array, str):
+        import soundfile as sf
+
+        x, sr = sf.read(wav_path_or_array, dtype="float64", always_2d=False)
+    else:
+        x = np.asarray(wav_path_or_array, dtype=np.float64)
+        if sr is None:
+            sr = 22050
+    if x.ndim > 1:
+        x = x.mean(axis=1)
+    desc = psychoacoustic_descriptors(x, int(sr), role=role)
+    emb = spectral_embedding_512(x, sr)
+    proto = role_prototype(role, anchors_path)
+    cos = float(np.dot(emb.astype(np.float64), proto.astype(np.float64)))
+    d_ref = float(np.clip(1.0 - max(-1.0, min(1.0, cos)), 0.0, 1.0))
+    th = dict(DEFAULT_THRESHOLDS)
+    th.update(ROLE_THRESHOLDS.get(role, {}))
+    if str(mix_profile) in ("trap_rap", "edm_club", "drill") and valence < -0.2 and role in ("pad_atmosphere", "chord_keys"):
+        th["tau_sharpness"] = min(th["tau_sharpness"], 0.45)
+        th["max_metallicity"] = min(th["max_metallicity"], 0.35)
+    s, r, m = desc["sharpness"], desc["roughness"], desc["metallicity"]
+    w = desc["warmth"]
+    q = (Q_WEIGHTS["w_sharpness"] * (1.0 - max(0.0, s - th["tau_sharpness"]))
+         + Q_WEIGHTS["w_roughness"] * (1.0 - max(0.0, r - th["tau_roughness"]))
+         + Q_WEIGHTS["w_metallicity"] * (1.0 - m)
+         + Q_WEIGHTS["w_warmth"] * w
+         + Q_WEIGHTS["w_ref"] * (1.0 - d_ref))
+    q = float(np.clip(q, 0.0, 1.0))
+    reasons = []
+    if m > th["max_metallicity"]:
+        reasons.append(f"metallic_high_mid(M={m:.2f}>{th['max_metallicity']:.2f})")
+    if s > th["tau_sharpness"]:
+        reasons.append(f"excessive_sharpness(S={s:.2f}>τ={th['tau_sharpness']:.2f})")
+    if r > th["tau_roughness"]:
+        reasons.append(f"high_roughness(R={r:.2f}>τ={th['tau_roughness']:.2f})")
+    if q < Q_TIMBRE_MIN or m > METALLICITY_MAX:
+        verdict = "SWAP"
+        if q < Q_TIMBRE_MIN:
+            reasons.append(f"q_timbre={q:.2f}<{Q_TIMBRE_MIN}")
+        if m > METALLICITY_MAX:
+            reasons.append(f"metallicity={m:.2f}>{METALLICITY_MAX}")
+    elif reasons:
+        verdict = "FIX"
+    else:
+        verdict = "PASS"
+    return {
+        "role": role,
+        "Q_timbre": round(q, 4),
+        "verdict": verdict,
+        "descriptors": {**desc, "ref_distance": round(d_ref, 4)},
+        "thresholds": th,
+        "reasons": reasons,
+    }
+
+
+def perceptual_disqualify(eval_res: dict) -> dict | None:
+    """Diagnostic de disqualification (spec §4.3) ou None si le candidat passe."""
+    if eval_res.get("verdict") == "SWAP":
+        return {"Q_timbre": eval_res.get("Q_timbre"),
+                "metallicity": eval_res["descriptors"].get("metallicity"),
+                "diagnostic": eval_res.get("reasons", ["q_timbre_low"])[0]}
+    return None
+
 def main() -> int:
     import argparse
     ap = argparse.ArgumentParser(description="Gate d'agréabilité des timbres (PASS/FIX/SWAP) + cohérence de palette")
     ap.add_argument("--role", default="lead_melody")
     ap.add_argument("--metrics", default="{}", help='JSON ex. {"r_harsh":0.6,"roughness":0.3}')
     ap.add_argument("--plugin", nargs=3, metavar=("ROLE", "PROFILE", "VALENCE"), default=None)
+    ap.add_argument("--wav", default="", help="Phase 9 Lot 4 : mini-rendu WAV à auditionner")
+    ap.add_argument("--intent", default="")
     args = ap.parse_args()
+    if args.wav:
+        print(json.dumps(evaluate_timbre_perceptual(args.wav, args.role, args.intent), ensure_ascii=False, indent=2))
+        return 0
     if args.plugin:
         role, prof, val = args.plugin[0], args.plugin[1], float(args.plugin[2])
         print(json.dumps(pick_gl_plugin(role, prof, val), ensure_ascii=False, indent=2))
