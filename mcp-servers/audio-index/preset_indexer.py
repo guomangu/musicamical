@@ -15,7 +15,6 @@ import tempfile
 import time
 from typing import Any
 
-import essentia.standard as es
 import numpy as np
 
 from indexer import DEFAULT_DB_PATH, _brightness_band, _load_mono_audio, init_db
@@ -128,42 +127,79 @@ def _test_notes_for(plugin_id: str, category: str, preset_name: str) -> list[dic
     ]
 
 
-def _compute_preset_clap(conn: sqlite3.Connection, audio_map: dict[tuple[str, str], np.ndarray]) -> int:
+def _preset_up_to_date(row: dict[str, Any] | None, with_clap: bool, force: bool) -> bool:
+    """Un preset n'est « déjà à jour » (skip incrémental) que si la ligne existe AVEC ses
+    descripteurs spectraux (rms_db + centroid) et — si CLAP demandé — un embedding non NULL.
+    Avant : une ligne existante était toujours considérée à jour, même sans métriques ni CLAP
+    (211 presets « skippés » alors que clap_embedded = 0)."""
+    if force or row is None:
+        return False
+    spectral_ok = row.get("rms_db") is not None and row.get("spectral_centroid_hz") is not None
+    if not spectral_ok:
+        return False
+    if with_clap and not row.get("clap"):
+        return False
+    return True
+
+
+def _compute_preset_clap(conn: sqlite3.Connection, audio_map: dict[tuple[str, str], np.ndarray]) -> tuple[int, str]:
+    """Embedding 512-d (float32, 2048 octets) par preset : CLAP réel si torch/transformers
+    disponibles, sinon projection déterministe 512-d (même contrat que samples.db, backend
+    'deterministic-projection'). Ne lève jamais d'exception. Retourne (n_updated, backend)."""
     if not audio_map:
-        return 0
-    import torch
-    from transformers import ClapModel, ClapProcessor
+        return 0, "none"
+    try:
+        import torch
+        from transformers import ClapModel, ClapProcessor
 
-    model_id = os.environ.get("AI_STUDIO_CLAP_MODEL") or "laion/clap-htsat-unfused"
-    with contextlib.redirect_stdout(sys.stderr):
-        try:
-            proc = ClapProcessor.from_pretrained(model_id, local_files_only=True)
-            mod = ClapModel.from_pretrained(model_id, local_files_only=True)
-        except Exception:
-            proc = ClapProcessor.from_pretrained(model_id)
-            mod = ClapModel.from_pretrained(model_id)
-        mod.eval()
+        model_id = os.environ.get("AI_STUDIO_CLAP_MODEL") or "laion/clap-htsat-unfused"
+        with contextlib.redirect_stdout(sys.stderr):
+            try:
+                proc = ClapProcessor.from_pretrained(model_id, local_files_only=True)
+                mod = ClapModel.from_pretrained(model_id, local_files_only=True)
+            except Exception:
+                proc = ClapProcessor.from_pretrained(model_id)
+                mod = ClapModel.from_pretrained(model_id)
+            mod.eval()
 
-    keys = list(audio_map.keys())
-    updated = 0
-    for start in range(0, len(keys), 24):
-        chunk_keys = keys[start : start + 24]
-        audios = [audio_map[k] for k in chunk_keys]
-        inputs = proc(audio=audios, sampling_rate=48000, return_tensors="pt", padding=True)
-        with torch.no_grad():
-            feats = mod.get_audio_features(**inputs)
-            if not isinstance(feats, torch.Tensor):
-                feats = getattr(feats, "pooler_output", getattr(feats, "last_hidden_state", feats[0]))
-            feats = feats / feats.norm(dim=-1, keepdim=True)
-        vecs = feats.cpu().numpy().astype(np.float32)
-        for (pid, pname), vec in zip(chunk_keys, vecs):
+        keys = list(audio_map.keys())
+        updated = 0
+        for start in range(0, len(keys), 24):
+            chunk_keys = keys[start : start + 24]
+            audios = [audio_map[k] for k in chunk_keys]
+            inputs = proc(audio=audios, sampling_rate=48000, return_tensors="pt", padding=True)
+            with torch.no_grad():
+                feats = mod.get_audio_features(**inputs)
+                if not isinstance(feats, torch.Tensor):
+                    feats = getattr(feats, "pooler_output", getattr(feats, "last_hidden_state", feats[0]))
+                feats = feats / feats.norm(dim=-1, keepdim=True)
+            vecs = feats.cpu().numpy().astype(np.float32)
+            for (pid, pname), vec in zip(chunk_keys, vecs):
+                conn.execute(
+                    "UPDATE synth_presets SET clap_embedding = ? WHERE plugin_id = ? AND preset_name = ?",
+                    (vec.tobytes(), pid, pname),
+                )
+                updated += 1
+            conn.commit()
+        return updated, "clap-htsat-unfused"
+    except Exception:
+        pass
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts"))
+        from timbre_pleasantness import spectral_embedding_512
+
+        updated = 0
+        for (pid, pname), audio in audio_map.items():
+            v = spectral_embedding_512(np.asarray(audio, dtype=np.float64), 48000)
             conn.execute(
                 "UPDATE synth_presets SET clap_embedding = ? WHERE plugin_id = ? AND preset_name = ?",
-                (vec.tobytes(), pid, pname),
+                (v.tobytes(), pid, pname),
             )
             updated += 1
         conn.commit()
-    return updated
+        return updated, "deterministic-projection"
+    except Exception:
+        return 0, "clap-unavailable"
 
 
 def index_gridline_presets(
@@ -175,14 +211,20 @@ def index_gridline_presets(
     conn = init_db(db_path)
     init_presets_table(conn)
     existing = {
-        (r["plugin_id"], r["preset_name"]): r["clap_embedding"] is not None
-        for r in conn.execute("SELECT plugin_id, preset_name, clap_embedding FROM synth_presets")
+        (r["plugin_id"], r["preset_name"]): {
+            "clap": r["clap_embedding"] is not None,
+            "rms_db": r["rms_db"],
+            "spectral_centroid_hz": r["spectral_centroid_hz"],
+        }
+        for r in conn.execute("SELECT plugin_id, preset_name, clap_embedding, rms_db, spectral_centroid_hz FROM synth_presets")
     }
 
     indexed = 0
     skipped = 0
     errors = 0
     clap_queue: dict[tuple[str, str], np.ndarray] = {}
+
+    import essentia.standard as es  # import paresseux : le module reste importable sans essentia
 
     with tempfile.TemporaryDirectory() as td:
         proj = os.path.join(td, "preset_probe.gridline")
@@ -214,8 +256,8 @@ def index_gridline_presets(
                     continue
 
                 for idx_p, preset_name in enumerate(presets):
-                    has_row = (pid, preset_name) in existing
-                    if not force and has_row and (not with_clap or existing[(pid, preset_name)]):
+                    row = existing.get((pid, preset_name))
+                    if _preset_up_to_date(row, with_clap, force):
                         skipped += 1
                         continue
                     wav_name = f"p_{pid.replace('.', '_')}_{idx_p}.wav"
@@ -301,10 +343,11 @@ def index_gridline_presets(
         finally:
             gl.close()
 
-    clap_done = _compute_preset_clap(conn, clap_queue) if with_clap else 0
+    clap_done, clap_backend = _compute_preset_clap(conn, clap_queue) if with_clap else (0, "none")
     total = conn.execute("SELECT COUNT(*) FROM synth_presets").fetchone()[0]
     conn.close()
-    return {"total_presets": total, "indexed": indexed, "skipped": skipped, "errors": errors, "clap_embedded": clap_done}
+    return {"total_presets": total, "indexed": indexed, "skipped": skipped, "errors": errors,
+            "clap_embedded": clap_done, "clap_backend": clap_backend}
 
 
 if __name__ == "__main__":

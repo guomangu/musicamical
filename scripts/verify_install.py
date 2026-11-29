@@ -194,9 +194,12 @@ def main() -> int:
     rc = 0
     if not args.skip_render_workers:
         workers = check_render_workers(studio)
+        sfizz_label = ("OK " + workers["sfizz_render"]) if workers.get("sfizz_render") else "ABSENT (repli SFZ natif/SFZ-synth)"
+        vhost = workers.get("vst_host") or ", ".join(workers.get("vst3_dirs") or []) or None
+        vst_label = ("OK " + vhost) if workers.get("vst_available") and vhost else "ABSENT (repli niveau 2/5)"
         print("Workers de rendu Phase 9 : "
-              f"sfizz_render={'OK ' + workers['sfizz_render'] if workers['sfizz_available'] else 'ABSENT (repli SFZ natif/SFZ-synth)'}, "
-              f"vst_host={'OK ' + workers['vst_host'] if workers['vst_available'] else 'ABSENT (repli niveau 2/5)'}")
+              f"sfizz_render={sfizz_label}, "
+              f"vst_host={vst_label}")
         if not workers["sfizz_available"]:
             print("  → installer sfizz (paquet sfizz / release sfizz_render, BSD-2-Clause) pour le rendu SFZ multi-samplé (Lot 2)")
     if not args.skip_blueprint:
