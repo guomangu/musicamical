@@ -105,6 +105,9 @@ def k_weight_band_gains(sr: int) -> np.ndarray:
         return np.abs(h) ** 2
 
 
+_HANN_4096 = np.hanning(4096)
+
+
 def stem_psd(audio: np.ndarray, sr: int, freqs: np.ndarray) -> np.ndarray:
     """PSD mono du stem interpolée sur la grille log `freqs` (K,)."""
     x = np.asarray(audio, dtype=np.float64)
@@ -115,8 +118,19 @@ def stem_psd(audio: np.ndarray, sr: int, freqs: np.ndarray) -> np.ndarray:
         x = np.pad(x, (0, 256 - n))
         n = 256
     nperseg = min(4096, n)
-    noverlap = nperseg // 2
-    f, pxx = _sig.welch(x, fs=sr, nperseg=nperseg, noverlap=noverlap)
+    if n >= 4096:
+        m = n // 4096
+        frames = x[: m * 4096].reshape(m, 4096) * _HANN_4096
+        spec = np.fft.rfft(frames, axis=1)
+        pxx = np.mean(spec.real * spec.real + spec.imag * spec.imag, axis=0)
+        scale = 2.0 / (float(sr) * float(np.sum(_HANN_4096 * _HANN_4096)))
+        pxx = pxx * scale
+        pxx[0] *= 0.5
+        if 4096 % 2 == 0:
+            pxx[-1] *= 0.5
+        f = np.fft.rfftfreq(4096, 1.0 / sr)
+    else:
+        f, pxx = _sig.welch(x, fs=sr, nperseg=nperseg, noverlap=nperseg // 2)
     psd = np.interp(np.log(np.maximum(freqs, 1.0)), np.log(np.maximum(f, 1e-6)), np.maximum(pxx, 1e-20))
     return psd
 
@@ -420,20 +434,31 @@ class _Surrogate:
                 self.lr_corr.append(1.0)
         self.lr_corr = np.array(self.lr_corr)
 
+    def _band_energies_vec(
+        self,
+        gains_db: np.ndarray,
+        hpf: np.ndarray,
+        g_lm: np.ndarray,
+        g_mid: np.ndarray,
+        f_mid: np.ndarray,
+        g_hs: np.ndarray,
+    ) -> np.ndarray:
+        h = (
+            _rbj_mag2("hpf", hpf, self._zeros_n, 0.7071, self.z1, self.z2, self.sr, trig=self._trig)
+            * _rbj_mag2("peak", self._f280, g_lm * self._gscale_low, 1.2 * self._q_scale, self.z1, self.z2, self.sr, trig=self._trig)
+            * _rbj_mag2("peak", f_mid, g_mid * self._gscale_mid, 1.6 * self._q_scale, self.z1, self.z2, self.sr, trig=self._trig)
+            * _rbj_mag2("high_shelf", self._f7500, g_hs * self._gscale_high, 0.7071, self.z1, self.z2, self.sr, trig=self._trig)
+        )
+        return ((h * self.S) @ self.B_T) * (10.0 ** (gains_db * 0.1))[:, None]
+
     def band_energies(self, gains_db: np.ndarray, eqs: list[dict[str, float]]) -> np.ndarray:
         """E_i(b) = 10^(g/10) * B @ (|H_i|² * S_i)  → matrice (N, 24), vectorisé sur les pistes."""
         hpf = np.fromiter((e["hpf"] for e in eqs), dtype=np.float64, count=self.N)
-        g_lm = np.fromiter((e["g_lm"] for e in eqs), dtype=np.float64, count=self.N) * self._gscale_low
-        g_mid = np.fromiter((e["g_mid"] for e in eqs), dtype=np.float64, count=self.N) * self._gscale_mid
+        g_lm = np.fromiter((e["g_lm"] for e in eqs), dtype=np.float64, count=self.N)
+        g_mid = np.fromiter((e["g_mid"] for e in eqs), dtype=np.float64, count=self.N)
         f_mid = np.fromiter((e["f_mid"] for e in eqs), dtype=np.float64, count=self.N)
-        g_hs = np.fromiter((e["g_hs"] for e in eqs), dtype=np.float64, count=self.N) * self._gscale_high
-        h = (
-            _rbj_mag2("hpf", hpf, self._zeros_n, 0.7071, self.z1, self.z2, self.sr, trig=self._trig)
-            * _rbj_mag2("peak", self._f280, g_lm, 1.2 * self._q_scale, self.z1, self.z2, self.sr, trig=self._trig)
-            * _rbj_mag2("peak", f_mid, g_mid, 1.6 * self._q_scale, self.z1, self.z2, self.sr, trig=self._trig)
-            * _rbj_mag2("high_shelf", self._f7500, g_hs, 0.7071, self.z1, self.z2, self.sr, trig=self._trig)
-        )
-        return ((h * self.S) @ self.B_T) * (10.0 ** (gains_db * 0.1))[:, None]
+        g_hs = np.fromiter((e["g_hs"] for e in eqs), dtype=np.float64, count=self.N)
+        return self._band_energies_vec(gains_db, hpf, g_lm, g_mid, f_mid, g_hs)
 
     def loudness(self, gains_db: np.ndarray, eqs: list[dict[str, float]]) -> np.ndarray:
         """Sonie active K-weighted par piste (dB), constante d'étalonnage implicite (les
@@ -597,14 +622,18 @@ def solve_mix_parameters(
     )
 
     def objective(x: np.ndarray) -> float:
-        eqs = unpack(x)
-        g = cur["g"]
-        E = sur.band_energies(g, eqs)
+        X = x.reshape(n, 5)
+        hpf = np.exp(X[:, 0])
+        g_lm = X[:, 1]
+        g_mid = X[:, 2]
+        f_mid = np.exp(X[:, 3])
+        g_hs = X[:, 4]
+        E = sur._band_energies_vec(cur["g"], hpf, g_lm, g_mid, f_mid, g_hs)
         mix = E.sum(axis=0)
-        Enorm = mix / max(mix.sum(), EPS)
+        Enorm = mix / max(float(mix.sum()), EPS)
         lc, _ = _corridor_loss(Enorm, p10, p90, p50)
         lm = _masking_loss(E, names, roles, _role_indices)
-        pars = sum(e["g_lm"] ** 2 + e["g_mid"] ** 2 + e["g_hs"] ** 2 for e in eqs)
+        pars = float(np.sum(g_lm * g_lm + g_mid * g_mid + g_hs * g_hs))
         return 10.0 * lc + 2.0 * lm + 0.15 * pars
 
     x0, lo, hi = [], [], []

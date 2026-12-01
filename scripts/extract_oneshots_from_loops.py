@@ -115,9 +115,8 @@ def _save_and_verify(
             pass
         try:
             from stem_timbre_audit import audit_wav_naturalness
-            need_st = str(role or "").lower() in ("chords", "pad", "arp", "counter", "keys", "piano", "guitar", "pluck", "strings")
-            ta = audit_wav_naturalness(out_path, role=role, require_stereo=need_st, source_name=os.path.basename(out_path))
-            if (not ta.get("passed")) or (need_st and "stereo_collapsed" in (ta.get("issues") or [])):
+            ta = audit_wav_naturalness(out_path, role=role, require_stereo=False, source_name=os.path.basename(out_path))
+            if not ta.get("passed"):
                 os.remove(out_path)
                 return None
         except Exception:
@@ -193,9 +192,15 @@ def extract_loop_note_slices(
             continue
         y, sr = sf.read(fp, dtype="float64", always_2d=True)
         if y.shape[1] == 1:
+            if str(role or "").lower() in ("guitar", "piano", "chords", "keys", "pluck", "pad"):
+                continue
             y = np.repeat(y, 2, axis=1)
         elif y.shape[1] > 2:
             y = y[:, :2]
+        if str(role or "").lower() in ("guitar", "piano", "chords", "keys", "pluck", "pad"):
+            _den_lr = float(np.sqrt(np.sum(y[:, 0] ** 2) * np.sum(y[:, 1] ** 2)))
+            if _den_lr > 1e-12 and (float(np.sum(y[:, 0] * y[:, 1])) / _den_lr) > 0.992:
+                continue
         mono = y.mean(axis=1)
         onsets = librosa.onset.onset_detect(y=mono, sr=sr, units="samples", backtrack=True, delta=0.075)
         if len(onsets) == 0:
@@ -238,9 +243,15 @@ def extract_pad_segments(src_paths: list[str], out_subdir: str) -> list[dict[str
             continue
         y, sr = sf.read(fp, dtype="float64", always_2d=True)
         if y.shape[1] == 1:
+            if str(role or "").lower() in ("guitar", "piano", "chords", "keys", "pluck", "pad"):
+                continue
             y = np.repeat(y, 2, axis=1)
         elif y.shape[1] > 2:
             y = y[:, :2]
+        if str(role or "").lower() in ("guitar", "piano", "chords", "keys", "pluck", "pad"):
+            _den_lr = float(np.sqrt(np.sum(y[:, 0] ** 2) * np.sum(y[:, 1] ** 2)))
+            if _den_lr > 1e-12 and (float(np.sum(y[:, 0] * y[:, 1])) / _den_lr) > 0.992:
+                continue
         dur = y.shape[0] / sr
         if dur < 2.5:
             continue

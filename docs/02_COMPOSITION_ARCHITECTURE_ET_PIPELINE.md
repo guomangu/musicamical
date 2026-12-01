@@ -250,7 +250,7 @@ Cocher quels rôles jouent dans chaque section afin de garantir un **arc dynamiq
 
 ## Chapitre 3 — Loi de la Réduction Unique (`master_sketch.mid`)
 
-1. Ne **jamais** composer directement dans Gridline sans `master_sketch.mid` (3 pistes : `Bass`, `Chords`, `Lead`) généré en beats 0-indexed avec `optimize_voice_leading(chord_pcs, 48, 67)`.
+1. Ne **jamais** composer directement dans Gridline sans `master_sketch.mid` (3 pistes : `Bass`, `Chords`, `Lead`) généré en beats 0-indexed avec `optimize_voice_leading(chord_pcs, 48, 67)` (`compile_arrangement_plan` fusionne toutes les pistes `chord`/`pad` dans `Chords` pour que `verify_midi_gate` dispose toujours de la grille harmonique complète même quand `$chords` s'efface au refrain devant `$lead`).
 2. Valider via `verify_midi_gate(..., time_signature=(num, den), phrase_plan=..., auto_fix=True)`.
 3. Éclater la partition vers Gridline avec **`song_builder.py`** en respectant **`1 sonorité = 1 canal + 1 insert + patterns dédiés + piste Playlist nommée`**.
 
@@ -298,7 +298,7 @@ Cocher quels rôles jouent dans chaque section afin de garantir un **arc dynamiq
 * **808 sub-grave** : `score_ir.enforce_bass_register` — 100 % des notes bass en MIDI `[26,41]` avec classe de hauteur = fondamentale de l'accord actif ; `strudel_to_score_ir.apply_808_legato_glide` — legato 1.5–3.5 temps (cut-itself) + `glide_to_next` 35–90 ms sur les sauts ≥ 5 st.
 * **Gate de palette bloquant** (`palette_selector.validate_palette_gate`, `_resolve_palette`, `render_and_audit`) : refus si `score < 0.60`, cohérence `< 0.60` ou `max_bark_collision > 0.65` (auto-correction : pad +12 st, LPF 1.8 kHz, séparation stéréo) ; échappatoire `ALLOW_WEAK_PALETTE=1`.
 * **Cloisonnement taxonomique** (`unified_indexer.role_allows_asset`, `sample_fit_guard.candidate_policy`) : `samples/other/` et tokens tonaux (stab/chord/pluck/pad/synth/lead) jamais assignés à kick/snare_clap/hihat_perc ; garde-fou acoustique snare (pas de hauteur tonale dominante).
-* **SFZ locaux prioritaires** (`palette_selector.prefer_sfz_for_intent` & `prod_server._pick_sfz_for_track`) : intent piano/keys/rhodes/moody → banques `soundbanks/sfz` (`headroom-piano`, `jRhodes3c`) rendues sans dépendance externe (`sfz_render.render_track_sfz_python` → `gl.sampler` stem complet `is_rendered_stem=True`).
+* **SFZ locaux prioritaires & contraste orchestral** (`palette_selector.prefer_sfz_for_intent` & `prod_server._pick_sfz_for_track`) : intent piano/keys/moody → banques `soundbanks/sfz` (`headroom-piano` : `Intimate Piano.sfz` sur `chords`, `Headroom Piano Clean.sfz` sur `lead`, hors `_jRhodes` 3 harmoniques) rendues nativement (`sfz_render.render_track_sfz_python` `py_sfz_v4` avec stabilisation M/S `< 750 Hz` + normalisation `-18 LUFS` → `gl.sampler` `is_rendered_stem=True`). Éviter que deux pianos jouent ensemble dans le même registre (alterner `$chords` piano hors refrain et `$lead` piano au refrain soutenu par `$pad`, et assigner `$arp` à un contre-timbre stéréo comme la guitare acoustique).
 * **Octave la plus proche & nettoyage post-ornement (`score_ir.py`, `song_builder.py`)** : `enforce_bass_register` sélectionne l'octave la plus proche du pitch courant dans `[lo, hi]` (évite les chutes de `-12 st` vers MIDI `26`) ; `compile_score_ir_to_notes` aligne le contrôle post-clamp sur `allow_bleed` / `note_role="anticipation"` ; `song_builder.compile_arrangement_plan` ré-applique le plafond `apex <= 74` et le rognage des chevauchements sur `arp`/`lead`/`counter` après les ornements cadentiels.
 
 ---

@@ -24,7 +24,7 @@ $lead: deg("0 _ _ ~ 3 _ 2 ~ 0 _ ~ ~ 2 _ 4 _ 3 _ 2 _ 0 _ ~ ~", 4).slow(4).gain(0.
 ```
 
 ## 6 règles absolues
-1. `8–10 pistes atomiques` (`1 $ = 1 rôle`, 0 note brute) ; `$arp` = `counter_melody` discret (0 cloche inharmonique, jamais niveau Lead) ; intro/outro harmoniques.
+1. `8–10 pistes atomiques` (`1 $ = 1 rôle`, 0 note brute) ; séparer timbres et registres (`$chords` ≠ `$lead` au refrain si même famille, `$arp` contrasté et discret -9 dB, 0 cloche inharmonique) ; intro/outro harmoniques.
 2. **Lead anti-mitraillette** : `_` + `.slow(4)`, `0.7–1.8 notes/s`, `rest ∈ [0.20, 0.72]`, `.only("chorus")` ou question-réponse.
 3. **Timbres naturels (`samples/` ou `gl.*` sculptés)** : éviter PWM/Saw ouverts (`song_builder` applique `cutoff_hz`/`LP 24`/`Chorus=0` même sur `preset`) ; `BU=PASS(4/4)`.
 4. MCP `ai-studio-prod` seul (3 outils, < 1 800 tokens) ; `project_dir="projects/<nom>"`.
