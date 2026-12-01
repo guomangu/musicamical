@@ -1,116 +1,81 @@
 {
   "converged": true,
-  "solve_time_ms": 1248.0,
+  "solve_time_ms": 1246.1,
   "mix_profile": "trap_rap",
   "tracks": {
-    "chords": {
-      "gain_trim_db": -1.56,
-      "volume_auto": 0.73149,
-      "pan": 0.0,
+    "pad": {
+      "gain_trim_db": 2.72,
+      "volume_auto": 0.9355,
+      "pan": -0.158,
       "stereo_width": 1.5,
       "eq_bands": [
         {
           "band": 1,
           "type": "hpf",
-          "freq_hz": 111.6
+          "freq_hz": 60.0
         },
         {
           "band": 3,
           "type": "peak",
           "freq_hz": 280.0,
-          "gain_db": -4.5,
+          "gain_db": -2.99,
           "q": 1.2
         },
         {
           "band": 4,
           "type": "peak",
-          "freq_hz": 2302.8,
-          "gain_db": -0.9,
+          "freq_hz": 800.0,
+          "gain_db": -1.81,
           "q": 1.6
         },
         {
           "band": 6,
           "type": "high_shelf",
           "freq_hz": 7500.0,
-          "gain_db": -4.0
-        }
-      ],
-      "fx_room_send": 0.162,
-      "fx_hall_send": 0.341
-    },
-    "pad": {
-      "gain_trim_db": 0.0,
-      "volume_auto": 0.8,
-      "pan": 0.0,
-      "stereo_width": 1.366,
-      "eq_bands": [
-        {
-          "band": 1,
-          "type": "hpf",
-          "freq_hz": 72.4
-        },
-        {
-          "band": 3,
-          "type": "peak",
-          "freq_hz": 280.0,
-          "gain_db": -0.79,
-          "q": 1.2
-        },
-        {
-          "band": 4,
-          "type": "peak",
-          "freq_hz": 1916.9,
-          "gain_db": 0.05,
-          "q": 1.6
-        },
-        {
-          "band": 6,
-          "type": "high_shelf",
-          "freq_hz": 7500.0,
-          "gain_db": -1.64
+          "gain_db": -2.96
         }
       ],
       "fx_room_send": 0.162,
       "fx_hall_send": 0.341
     },
     "arp": {
-      "gain_trim_db": -0.0,
+      "gain_trim_db": 0.0,
       "volume_auto": 0.8,
-      "pan": 0.0,
+      "pan": 0.247,
       "stereo_width": 1.5,
       "eq_bands": [
         {
           "band": 1,
           "type": "hpf",
-          "freq_hz": 67.1
+          "freq_hz": 60.0
         },
         {
           "band": 3,
           "type": "peak",
           "freq_hz": 280.0,
-          "gain_db": -1.96,
+          "gain_db": -3.22,
           "q": 1.2
         },
         {
           "band": 4,
           "type": "peak",
-          "freq_hz": 1605.2,
-          "gain_db": -0.27,
+          "freq_hz": 1797.0,
+          "gain_db": -0.04,
           "q": 1.6
         },
         {
           "band": 6,
           "type": "high_shelf",
           "freq_hz": 7500.0,
-          "gain_db": -4.0
+          "gain_db": -1.36
         }
       ],
       "fx_room_send": 0.162,
       "fx_hall_send": 0.341
     },
     "bass": {
-      "gain_trim_db": -5.39,
-      "volume_auto": 0.58654,
+      "gain_trim_db": -6.17,
+      "volume_auto": 0.5607,
       "pan": 0.0,
       "stereo_width": 1.0,
       "eq_bands": [
@@ -123,14 +88,14 @@
           "band": 3,
           "type": "peak",
           "freq_hz": 280.0,
-          "gain_db": -1.14,
+          "gain_db": 1.5,
           "q": 1.2
         },
         {
           "band": 4,
           "type": "peak",
-          "freq_hz": 1803.9,
-          "gain_db": 0.29,
+          "freq_hz": 1716.4,
+          "gain_db": 0.47,
           "q": 1.6
         },
         {
@@ -144,15 +109,15 @@
       "fx_hall_send": 0.147
     },
     "lead": {
-      "gain_trim_db": 1.56,
-      "volume_auto": 0.87493,
+      "gain_trim_db": -2.72,
+      "volume_auto": 0.68413,
       "pan": 0.0,
-      "stereo_width": 0.811,
+      "stereo_width": 1.5,
       "eq_bands": [
         {
           "band": 1,
           "type": "hpf",
-          "freq_hz": 107.4
+          "freq_hz": 220.0
         },
         {
           "band": 3,
@@ -164,8 +129,8 @@
         {
           "band": 4,
           "type": "peak",
-          "freq_hz": 3500.0,
-          "gain_db": -0.52,
+          "freq_hz": 3101.9,
+          "gain_db": 2.0,
           "q": 1.6
         },
         {
@@ -179,9 +144,9 @@
       "fx_hall_send": 0.147
     },
     "kick": {
-      "gain_trim_db": 5.39,
+      "gain_trim_db": 6.0,
       "volume_auto": 1.0,
-      "pan": 0.0,
+      "pan": 0.094,
       "stereo_width": 1.5,
       "eq_bands": [
         {
@@ -193,14 +158,14 @@
           "band": 3,
           "type": "peak",
           "freq_hz": 280.0,
-          "gain_db": 0.79,
+          "gain_db": 0.38,
           "q": 1.2
         },
         {
           "band": 4,
           "type": "peak",
-          "freq_hz": 1798.1,
-          "gain_db": -0.03,
+          "freq_hz": 1803.6,
+          "gain_db": -0.04,
           "q": 1.6
         },
         {
@@ -216,25 +181,25 @@
     "snare": {
       "gain_trim_db": 0.0,
       "volume_auto": 0.8,
-      "pan": 0.0,
+      "pan": 0.013,
       "stereo_width": 1.5,
       "eq_bands": [
         {
           "band": 1,
           "type": "hpf",
-          "freq_hz": 125.6
+          "freq_hz": 124.3
         },
         {
           "band": 3,
           "type": "peak",
           "freq_hz": 280.0,
-          "gain_db": -0.23,
+          "gain_db": -0.2,
           "q": 1.2
         },
         {
           "band": 4,
           "type": "peak",
-          "freq_hz": 1818.4,
+          "freq_hz": 2229.5,
           "gain_db": 2.0,
           "q": 1.6
         },
@@ -251,7 +216,7 @@
     "hihat": {
       "gain_trim_db": 0.0,
       "volume_auto": 0.8,
-      "pan": 0.0,
+      "pan": -0.145,
       "stereo_width": 1.5,
       "eq_bands": [
         {
@@ -263,7 +228,7 @@
           "band": 3,
           "type": "peak",
           "freq_hz": 280.0,
-          "gain_db": -0.11,
+          "gain_db": -0.09,
           "q": 1.2
         },
         {
@@ -286,7 +251,7 @@
     "openhat": {
       "gain_trim_db": 0.0,
       "volume_auto": 0.8,
-      "pan": 0.0,
+      "pan": 0.256,
       "stereo_width": 1.116,
       "eq_bands": [
         {
@@ -304,8 +269,8 @@
         {
           "band": 4,
           "type": "peak",
-          "freq_hz": 1555.6,
-          "gain_db": -0.25,
+          "freq_hz": 2362.8,
+          "gain_db": -0.28,
           "q": 1.6
         },
         {
@@ -321,7 +286,7 @@
     "perc": {
       "gain_trim_db": 0.0,
       "volume_auto": 0.8,
-      "pan": 0.0,
+      "pan": -0.278,
       "stereo_width": 1.5,
       "eq_bands": [
         {
@@ -333,21 +298,21 @@
           "band": 3,
           "type": "peak",
           "freq_hz": 280.0,
-          "gain_db": 0.02,
+          "gain_db": 0.03,
           "q": 1.2
         },
         {
           "band": 4,
           "type": "peak",
-          "freq_hz": 1493.7,
-          "gain_db": 0.56,
+          "freq_hz": 1187.4,
+          "gain_db": 0.82,
           "q": 1.6
         },
         {
           "band": 6,
           "type": "high_shelf",
           "freq_hz": 7500.0,
-          "gain_db": 0.55
+          "gain_db": 0.7
         }
       ],
       "fx_room_send": 0.162,
@@ -427,38 +392,38 @@
     "target_crest_db": 10.5
   },
   "predicted_metrics": {
-    "lufs": -14.96,
+    "lufs": -15.33,
     "true_peak_dbtp": -1.2,
     "lead_vs_harmony_db": 6.25,
-    "mono_folddown_loss_db": 0.8,
+    "mono_folddown_loss_db": 0.31,
     "stereo_balance_db": 0.0,
     "corridor_score": 0.0,
-    "min_short_term_plr_db": 14.33
+    "min_short_term_plr_db": 15.96
   },
   "saturated_tracks_for_swap": [
     {
-      "track": "chords",
+      "track": "bass",
       "reason": "solver_bound_saturation",
-      "residual": 97.3321
+      "residual": 154.6519
     },
     {
       "track": "lead",
       "reason": "solver_bound_saturation",
-      "residual": 828.0817
+      "residual": 487.2655
     },
     {
       "track": "snare",
       "reason": "solver_bound_saturation",
-      "residual": 223.5097
+      "residual": 217.5633
     },
     {
       "track": "hihat",
       "reason": "solver_bound_saturation",
-      "residual": 316.6586
+      "residual": 417.7477
     }
   ],
   "residual": {
-    "corridor_loss": 75.2929,
-    "objective": 675.6962
+    "corridor_loss": 66.62331,
+    "objective": 691.04841
   }
 }

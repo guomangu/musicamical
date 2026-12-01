@@ -640,6 +640,10 @@ def render_and_evaluate(
 
 def _find_mixer_targets(tracks: list[dict[str, Any]]) -> dict[str, Any]:
     by_idx = {int(t["mixer"]): t for t in tracks if "mixer" in t}
+    bus_drums = next(
+        (t for t in tracks if any(k in (t.get("name") or "").lower() for k in ("bus drums", "bus drum"))),
+        by_idx.get(17),
+    )
     bus_music = next((t for t in tracks if "bus music" in (t.get("name") or "").lower()), by_idx.get(19))
     bus_bass = next(
         (t for t in tracks if any(k in (t.get("name") or "").lower() for k in ("bus bass", "bus 808"))),
@@ -654,6 +658,7 @@ def _find_mixer_targets(tracks: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "by_idx": by_idx,
         "master": by_idx.get(0),
+        "bus_drums": bus_drums,
         "bus_music": bus_music,
         "bus_bass": bus_bass,
         "fx_room": fx_room,
@@ -781,11 +786,11 @@ def _widen_mix_mcp(
         if st_slots:
             sl = int(st_slots[-1])
             param_changes.extend([
-                (f"mixer/19/slot/{sl}/Reference engine", 0),
-                (f"mixer/19/slot/{sl}/Width", 2.0),
-                (f"mixer/19/slot/{sl}/Side level", 6.0),
+                (f"mixer/19/slot/{sl}/Reference engine", 1),
+                (f"mixer/19/slot/{sl}/Width", 1.22),
+                (f"mixer/19/slot/{sl}/Side level", 1.5),
                 (f"mixer/19/slot/{sl}/Dephase", 0.0),
-                (f"mixer/19/slot/{sl}/Mono below", 250.0),
+                (f"mixer/19/slot/{sl}/Mono below", 280.0),
             ])
             changed.append("BUS Music gl.stereo")
     if not edits and not param_changes:
@@ -864,6 +869,7 @@ def _apply_autofix_mutations(
         tracks = mx.get("tracks", [])
         targets = _find_mixer_targets(tracks)
         master_track = targets["master"]
+        bus_drums_track = targets.get("bus_drums")
         bus_music_track = targets["bus_music"]
         bus_bass_track = targets["bus_bass"]
         fx_room_track = targets["fx_room"]
@@ -994,8 +1000,7 @@ def _apply_autofix_mutations(
 
             # Rule 3: surgical resonances (-2 à -4 dB @ F_i >= 800 Hz, Q=2.8) with the v3.0
             # notch budget from config: NEVER notch < 800 Hz (musical fundamentals C4..G4!)
-            # and cap cut depth at -4 dB on BUS Music (a -10 dB cut at 315 Hz hollows out the mix
-            # and leaves only harsh 2-5 kHz buzz).
+            # Haute fréquence >= 4500 Hz (pics hi-hat/open-hat à 8 kHz) -> routed to BUS Drums + BUS Music
             harsh_resonances = [r for r in (resonances or []) if float(r.get("freq_hz", 0.0)) >= 800.0]
             if harsh_resonances:
                 _per_track_cap, _total_cap = notch_caps()
@@ -1014,45 +1019,88 @@ def _apply_autofix_mutations(
                         key=lambda r: float(r.get("local_excess_db", r.get("excess_db", 0.0))),
                         reverse=True,
                     )[: max(0, _total_cap - _already)]
-                if len(bm_eq_slots) >= 2:
-                    surg_slot = bm_eq_slots[-1]
-                else:
-                    mcp.call("add_plugin", {"mixer": bm_idx, "plugin": "gl.eq"})
-                    tracks = mcp.call("get_mixer", {}).get("tracks", [])
-                    targets = _find_mixer_targets(tracks)
-                    bus_music_track = targets["bus_music"]
-                    bm_eq_slots = _slots_for_plugin(bus_music_track, "gl.eq")
-                    surg_slot = bm_eq_slots[-1]
 
-                surg_bands = [
-                    eq_band(
-                        idx,
-                        "peak",
-                        float(r["freq_hz"]),
-                        -round(min(4.0, max(2.0, float(r.get("local_excess_db", 4.0)) * 0.5)), 2),
-                        q=2.8,
-                    )
-                    for idx, r in enumerate(top_res, start=1)
-                ]
-                if top_res:
+                music_res = [r for r in top_res if float(r.get("freq_hz", 0.0)) < 4500.0 or bus_drums_track is None]
+                drums_res = [r for r in top_res if float(r.get("freq_hz", 0.0)) >= 4500.0 and bus_drums_track is not None]
+
+                if music_res:
+                    if len(bm_eq_slots) >= 2:
+                        surg_slot = bm_eq_slots[-1]
+                    else:
+                        mcp.call("add_plugin", {"mixer": bm_idx, "plugin": "gl.eq"})
+                        tracks = mcp.call("get_mixer", {}).get("tracks", [])
+                        targets = _find_mixer_targets(tracks)
+                        bus_music_track = targets["bus_music"]
+                        bm_eq_slots = _slots_for_plugin(bus_music_track, "gl.eq")
+                        surg_slot = bm_eq_slots[-1]
+                    surg_bands = [
+                        eq_band(
+                            idx,
+                            "peak",
+                            float(r["freq_hz"]),
+                            -round(min(4.0, max(2.0, float(r.get("local_excess_db", 4.0)) * 0.5)), 2),
+                            q=2.8,
+                        )
+                        for idx, r in enumerate(music_res, start=1)
+                    ]
                     param_changes.extend(eq_params(bm_idx, surg_bands, slot=surg_slot, quality=0))
-                    for unused_idx in range(len(top_res) + 1, 8):
+                    for unused_idx in range(len(music_res) + 1, 8):
                         param_changes.append((f"mixer/{bm_idx}/slot/{surg_slot}/Band {unused_idx} enabled", 0))
-                    state["resonance_notches_total"] = _already + len(top_res)
+                    _already += len(music_res)
+                    state["resonance_notches_total"] = _already
                     mutations.append(
                         {
                             "rule": "resonances_surgical_eq",
                             "target": f"mixer/{bm_idx}/slot/{surg_slot}",
-                            "freqs_hz": [float(r["freq_hz"]) for r in top_res],
-                            "gain_db": [-round(min(4.0, max(2.0, float(r.get("local_excess_db", 4.0)) * 0.5)), 2) for r in top_res],
+                            "freqs_hz": [float(r["freq_hz"]) for r in music_res],
+                            "gain_db": [-round(min(4.0, max(2.0, float(r.get("local_excess_db", 4.0)) * 0.5)), 2) for r in music_res],
                             "q": 2.8,
-                            "notches_total": state["resonance_notches_total"],
+                            "notches_total": _already,
                             "notch_cap_total": _total_cap,
                         }
                     )
 
+                if drums_res and bus_drums_track is not None:
+                    bd_idx = int(bus_drums_track["mixer"])
+                    bd_eq_slots = _slots_for_plugin(bus_drums_track, "gl.eq")
+                    if len(bd_eq_slots) < 2:
+                        mcp.call("add_plugin", {"mixer": bd_idx, "plugin": "gl.eq"})
+                        tracks = mcp.call("get_mixer", {}).get("tracks", [])
+                        targets = _find_mixer_targets(tracks)
+                        bus_drums_track = targets.get("bus_drums")
+                        bd_eq_slots = _slots_for_plugin(bus_drums_track, "gl.eq") if bus_drums_track else []
+                    if bd_eq_slots:
+                        bd_surg_slot = bd_eq_slots[-1]
+                        bd_bands = [
+                            eq_band(
+                                idx,
+                                "peak",
+                                float(r["freq_hz"]),
+                                -round(min(4.5, max(2.5, float(r.get("local_excess_db", 5.0)) * 0.55)), 2),
+                                q=2.4,
+                            )
+                            for idx, r in enumerate(drums_res, start=1)
+                        ]
+                        param_changes.extend(eq_params(bd_idx, bd_bands, slot=bd_surg_slot, quality=0))
+                        for unused_idx in range(len(drums_res) + 1, 8):
+                            param_changes.append((f"mixer/{bd_idx}/slot/{bd_surg_slot}/Band {unused_idx} enabled", 0))
+                        _already += len(drums_res)
+                        state["resonance_notches_total"] = _already
+                        mutations.append(
+                            {
+                                "rule": "resonances_surgical_eq",
+                                "target": f"mixer/{bd_idx}/slot/{bd_surg_slot}",
+                                "freqs_hz": [float(r["freq_hz"]) for r in drums_res],
+                                "gain_db": [-round(min(4.5, max(2.5, float(r.get("local_excess_db", 5.0)) * 0.55)), 2) for r in drums_res],
+                                "q": 2.4,
+                                "notches_total": _already,
+                                "notch_cap_total": _total_cap,
+                            }
+                        )
+
             # Rules 4 & 5 on primary BUS Music EQ
-            need_low_mids = (low_mids_val > low_mids_max) and not state.get("low_mids_applied", False)
+            _lm_passes = int(state.get("low_mids_passes", 0))
+            need_low_mids = (low_mids_val > low_mids_max) and _lm_passes < 2
             need_sharp = sharp_val >= sharp_max
             if need_low_mids or need_sharp:
                 if not bm_eq_slots:
@@ -1067,16 +1115,19 @@ def _apply_autofix_mutations(
 
                 if need_low_mids:
                     cur_hpf = cur_eq.get("Band 1 freq", 120.0)
-                    new_hpf = round(max(cur_hpf, 130.0), 1)
+                    new_hpf = round(max(cur_hpf, 135.0 if _lm_passes == 0 else 155.0), 1)
+                    dip_db = -2.2 if _lm_passes == 0 else -3.6
                     bm_bands.append(eq_band(1, "hpf", new_hpf))
-                    bm_bands.append(eq_band(2, "peak", 280.0, -1.5, q=1.2))
-                    state["low_mids_applied"] = True
+                    bm_bands.append(eq_band(2, "peak", 290.0, dip_db, q=1.05))
+                    state["low_mids_passes"] = _lm_passes + 1
+                    state["low_mids_applied"] = (_lm_passes + 1) >= 2
                     mutations.append(
                         {
                             "rule": "low_mids_clean",
                             "target": f"mixer/{bm_idx}/slot/{prim_slot}",
                             "hpf_hz": new_hpf,
-                            "dip_280hz_db": -1.5,
+                            "dip_280hz_db": dip_db,
+                            "pass": _lm_passes + 1,
                         }
                     )
 

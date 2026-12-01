@@ -387,7 +387,7 @@ def export_master_sketch(
     sketch_path: str,
     bpm: float,
     bass_keys: list[str],
-    chords_key: str = "sketch_chords",
+    chords_key: str | list[str] = "sketch_chords",
     lead_key: str = "lead_bell",
     numerator: int = 4,
     denominator: int = 4,
@@ -401,7 +401,10 @@ def export_master_sketch(
     bass_all: list[dict[str, Any]] = []
     for bk in bass_keys:
         bass_all.extend(tracks.get(bk, []))
-    chords_all = tracks.get(chords_key, [])
+    chords_all: list[dict[str, Any]] = []
+    c_keys = [chords_key] if isinstance(chords_key, str) else list(chords_key or [])
+    for ck in c_keys:
+        chords_all.extend(tracks.get(ck, []))
     lead_all = tracks.get(lead_key, [])
 
     for name, evs in [("Bass", bass_all), ("Chords", chords_all), ("Lead", lead_all)]:
@@ -2739,7 +2742,7 @@ def compile_arrangement_plan(
 
     # Export master_sketch.mid and verify MIDI gate
     bass_keys = [r for r in roles_ordered if any(k in r.lower() for k in ("bass", "808", "sub"))]
-    chords_key = next((r for r in roles_ordered if any(k in r.lower() for k in ("chord", "pad"))), "chords")
+    chords_keys = [r for r in roles_ordered if any(k in r.lower() for k in ("chord", "pad"))] or ["chords"]
     lead_key = next((r for r in roles_ordered if any(k in r.lower() for k in ("lead", "melody"))), "lead")
     sketch_path = os.path.join(abs_proj, "master_sketch.mid")
     export_master_sketch(
@@ -2747,14 +2750,14 @@ def compile_arrangement_plan(
         sketch_path,
         bpm,
         bass_keys=bass_keys,
-        chords_key=chords_key,
+        chords_key=chords_keys,
         lead_key=lead_key,
         numerator=bpb,
         denominator=denom,
     )
 
     gate_res: dict[str, Any] | None = None
-    if verify_gate and any(tracks.get(k) for k in [*bass_keys, chords_key, lead_key]):
+    if verify_gate and any(tracks.get(k) for k in [*bass_keys, *chords_keys, lead_key]):
         max_pitch = 72 if valence < -0.3 else 76
         gate_res = verify_midi_gate(
             sketch_path,

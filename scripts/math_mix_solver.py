@@ -1151,11 +1151,22 @@ def solve_probe_and_write_overrides(
         y, sr = sf.read(os.path.join(raw_stems, fn), always_2d=True)
         if y.size == 0 or float(np.max(np.abs(y))) < 1e-6:
             continue
-        stems_audio[tname] = (y, int(sr))
         raw_role = bp_roles.get(tname) or tname
-        tracks_meta[tname] = {"role": _role_of(raw_role), "wetness_score": 0.5, "initial_pan": 0.0}
         if measure_active_loudness is not None:
             ld = measure_active_loudness(y, int(sr))
+            if bool(ld.get("is_effectively_silent")) or float(ld.get("active_lufs", -120.0)) < -65.0:
+                continue
+        else:
+            ld = None
+        stems_audio[tname] = (y, int(sr))
+        _pan_by_name = {
+            "arp": 0.24, "arpeggio": 0.24, "counter": 0.24, "pluck": 0.22,
+            "pad": -0.18, "chords": -0.10, "hihat": -0.20, "hat": -0.20,
+            "openhat": 0.25, "open_hat": 0.25, "perc": -0.28, "rim": -0.26,
+        }
+        _init_pan = _pan_by_name.get(tname, 0.0)
+        tracks_meta[tname] = {"role": _role_of(raw_role), "wetness_score": 0.5, "initial_pan": _init_pan}
+        if ld is not None:
             ch_vol, ins_vol = probe_vols.get(tname, (0.80, 0.80))
             ins_shift_db = 40.0 * math.log10(1.0 / max(ins_vol, 0.05))
             act_lufs = round(float(ld["active_lufs"]) + ins_shift_db, 2)

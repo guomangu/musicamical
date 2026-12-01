@@ -197,10 +197,10 @@
       "plugin": "gl.sampler",
       "mixer_track": 3,
       "archetype": "trap_rap:counter",
-      "sample_path": "/home/gamo/Bureau/musicamical/samples/oneshots/piano/intimate_piano_C4.wav",
-      "root_note": 60,
+      "sample_path": "/home/gamo/Bureau/musicamical/samples/oneshots/guitar/Cymatics___Eternity_Acoustic_Guitar__slice26.wav",
+      "root_note": 52,
       "multizone": true,
-      "fine_tune_ct": -5,
+      "fine_tune_ct": 14,
       "plugin_params": {
         "cutoff_hz": 9000.0,
         "attack_ms": 6.0,

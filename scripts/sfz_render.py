@@ -444,7 +444,7 @@ def render_track_sfz_python(
         "polish": bool(apply_polish),
         "n_regions": len(regions),
     }, separators=(",", ":")).encode("utf-8")
-    key = _cache_key(sfz_path, sig_payload, sr, tail_seconds, extra="py_sfz_v2")
+    key = _cache_key(sfz_path, sig_payload, sr, tail_seconds, extra="py_sfz_v4")
     out_wav = os.path.join(cache_dir, f"{key[:16]}.wav")
     if os.path.isfile(out_wav):
         info = sf.info(out_wav)
@@ -575,6 +575,25 @@ def render_track_sfz_python(
             from timbre_polish import polish_stem
             pol = polish_stem(mix, sr, role=role_l or "chords", seed=int(seed))
             mix = pol["audio"]
+        except Exception:
+            pass
+
+    # Stabilisation de phase bas-médiums (200-800 Hz) si les micros stéréo d'une banque SFZ
+    # (ex. Headroom Piano Clean binaural/spaced) ont une corrélation < 0.62 -> évite le flou mono/stéréo.
+    if role_l != "probe" and mix.shape[1] >= 2 and float(np.max(np.abs(mix))) > 1e-7:
+        try:
+            from scipy.signal import butter as _sp_b, sosfilt as _sp_sf, sosfiltfilt as _sp_sff
+            _sos_lm = _sp_b(4, [200.0, min(800.0, sr * 0.42)], btype="bandpass", fs=sr, output="sos")
+            _lm = _sp_sff(_sos_lm, mix, axis=0)
+            _den = float(np.sqrt(np.sum(_lm[:, 0] ** 2) * np.sum(_lm[:, 1] ** 2)))
+            _corr_lm = float(np.sum(_lm[:, 0] * _lm[:, 1]) / _den) if _den > 1e-12 else 1.0
+            if _corr_lm < 0.62:
+                _M = 0.5 * (mix[:, 0] + mix[:, 1])
+                _S = 0.5 * (mix[:, 0] - mix[:, 1])
+                _sos_lp = _sp_b(2, min(750.0, sr * 0.42), btype="lowpass", fs=sr, output="sos")
+                _sos_hp = _sp_b(2, min(750.0, sr * 0.42), btype="highpass", fs=sr, output="sos")
+                _S_new = 0.20 * _sp_sf(_sos_lp, _S) + 0.85 * _sp_sf(_sos_hp, _S)
+                mix = np.column_stack([_M + _S_new, _M - _S_new])
         except Exception:
             pass
 

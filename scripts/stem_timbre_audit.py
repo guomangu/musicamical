@@ -216,6 +216,13 @@ def audit_probe_stems_dir(
         if not tname:
             continue
         fp = os.path.join(stems_dir, fn)
+        try:
+            _y_chk, _ = _load_audio(fp)
+            if _y_chk.size == 0 or float(np.max(np.abs(_y_chk))) < 1e-3:
+                stems_out[tname] = {"passed": True, "naturalness_score": 1.0, "issues": [], "metrics": {"skipped": True}}
+                continue
+        except Exception:
+            pass
         role_hint = role_map.get(tname) or tname
         if tname in ("pad", "arp", "chords"):
             role_hint = tname

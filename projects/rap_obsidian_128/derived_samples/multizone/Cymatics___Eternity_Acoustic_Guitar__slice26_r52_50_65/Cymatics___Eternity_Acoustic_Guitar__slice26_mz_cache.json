@@ -1,0 +1,50 @@
+{
+  "base_midi": 52,
+  "zones": [
+    [
+      50,
+      55
+    ],
+    [
+      56,
+      60
+    ],
+    [
+      61,
+      65
+    ]
+  ],
+  "src_mtime": 1796157104.5455005,
+  "entries": [
+    {
+      "wav_path": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/Cymatics___Eternity_Acoustic_Guitar__slice26_r52_50_65/Cymatics___Eternity_Acoustic_Guitar__slice26_zone1_midi52.wav",
+      "zone": [
+        50,
+        55
+      ],
+      "base_midi": 52,
+      "shift_from_source_st": 0.0,
+      "tuning_ct": -26.0
+    },
+    {
+      "wav_path": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/Cymatics___Eternity_Acoustic_Guitar__slice26_r52_50_65/Cymatics___Eternity_Acoustic_Guitar__slice26_zone2_midi58.wav",
+      "zone": [
+        56,
+        60
+      ],
+      "base_midi": 58,
+      "shift_from_source_st": 6.0,
+      "tuning_ct": -8.5
+    },
+    {
+      "wav_path": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/Cymatics___Eternity_Acoustic_Guitar__slice26_r52_50_65/Cymatics___Eternity_Acoustic_Guitar__slice26_zone3_midi63.wav",
+      "zone": [
+        61,
+        65
+      ],
+      "base_midi": 63,
+      "shift_from_source_st": 11.0,
+      "tuning_ct": -5.1
+    }
+  ]
+}

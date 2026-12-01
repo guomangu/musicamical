@@ -4,36 +4,20 @@
   "n_issues": 0,
   "blocking_tracks": [],
   "stems": {
-    "chords": {
-      "passed": true,
-      "naturalness_score": 1.0,
-      "issues": [],
-      "metrics": {
-        "role": "chords",
-        "eff_dur_s": 14.8937,
-        "attack_ms": 2054.13,
-        "decay_drop_db": 3.15,
-        "n_rich_partials": 12,
-        "centroid_hz": 414.0,
-        "hi_2k_ratio": 0.0003,
-        "odd3_over_f0_db": -13.53,
-        "lr_corr": 0.6058
-      }
-    },
     "pad": {
       "passed": true,
       "naturalness_score": 1.0,
       "issues": [],
       "metrics": {
         "role": "pad",
-        "eff_dur_s": 5.8686,
-        "attack_ms": 3963.38,
-        "decay_drop_db": -0.42,
+        "eff_dur_s": 5.361,
+        "attack_ms": 2991.63,
+        "decay_drop_db": 6.13,
         "n_rich_partials": 12,
-        "centroid_hz": 292.0,
+        "centroid_hz": 285.6,
         "hi_2k_ratio": 0.0,
-        "odd3_over_f0_db": -5.87,
-        "lr_corr": 0.5227
+        "odd3_over_f0_db": -6.13,
+        "lr_corr": 0.6256
       }
     },
     "arp": {
@@ -42,14 +26,14 @@
       "issues": [],
       "metrics": {
         "role": "arp",
-        "eff_dur_s": 5.4392,
-        "attack_ms": 1905.74,
-        "decay_drop_db": 6.87,
-        "n_rich_partials": 4,
-        "centroid_hz": 282.6,
-        "hi_2k_ratio": 0.0,
-        "odd3_over_f0_db": -5.02,
-        "lr_corr": 0.5926
+        "eff_dur_s": 5.2376,
+        "attack_ms": 3092.77,
+        "decay_drop_db": 6.95,
+        "n_rich_partials": 5,
+        "centroid_hz": 181.8,
+        "hi_2k_ratio": 0.0002,
+        "odd3_over_f0_db": -15.49,
+        "lr_corr": 0.9137
       }
     },
     "bass": {
@@ -69,12 +53,12 @@
         "role": "lead",
         "eff_dur_s": 14.6695,
         "attack_ms": 11261.61,
-        "decay_drop_db": 6.82,
+        "decay_drop_db": 6.81,
         "n_rich_partials": 7,
-        "centroid_hz": 422.8,
+        "centroid_hz": 422.6,
         "hi_2k_ratio": 0.0119,
-        "odd3_over_f0_db": -15.89,
-        "lr_corr": 0.0582
+        "odd3_over_f0_db": -15.9,
+        "lr_corr": 0.881
       }
     },
     "kick": {
@@ -119,6 +103,14 @@
       "issues": [],
       "metrics": {
         "role": "drums",
+        "skipped": true
+      }
+    },
+    "chords": {
+      "passed": true,
+      "naturalness_score": 1.0,
+      "issues": [],
+      "metrics": {
         "skipped": true
       }
     }

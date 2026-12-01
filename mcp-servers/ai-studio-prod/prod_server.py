@@ -795,6 +795,7 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
 
         used_paths: set[str] = set()
         used_centroids: dict[str, float] = {}
+        used_families: set[str] = set()
         proj_seed = int(bp.get("seed") or 0)
         eff_intent_l = str(intent or bp.get("intent") or "").lower()
         import re as _re_int
@@ -827,6 +828,42 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
                     if fp_alt and fp_alt not in seen_fp:
                         pool_cands.append(c_alt)
                         seen_fp.add(fp_alt)
+                # Compléter avec les guitares/plucks propres de samples.db si le plafond plus aigu
+                # de chord_keys les a écartés (ex. Acoustic Guitar root=52 pour arp [48..65]).
+                if (not user_locked) and ("piano" in used_families or "guitar" in eff_intent_toks or "guitare" in eff_intent_toks) and DEFAULT_DB_PATH and os.path.isfile(str(DEFAULT_DB_PATH)):
+                    try:
+                        import sqlite3 as _sq_arp
+                        _c_arp = _sq_arp.connect(str(DEFAULT_DB_PATH))
+                        _c_arp.row_factory = _sq_arp.Row
+                        for _rw in _c_arp.execute("""
+                            SELECT s.path AS filepath, s.category, d.sample_nature, d.playable_chromatically,
+                                   d.recommended_root_midi AS midi_root, d.recommended_fine_tune_ct,
+                                   d.duration_s, d.attack_ms, d.centroid_hz, d.phase_corr, d.low_mid_corr,
+                                   d.r_harsh, d.roughness, d.peak_harsh_db, d.crest_factor_db
+                            FROM samples s
+                            JOIN sample_dsp_metrics d ON d.sample_id = s.id
+                            WHERE s.category IN ('guitar', 'pluck', 'harp')
+                              AND COALESCE(d.hard_reject, 0) = 0
+                              AND COALESCE(d.playable_chromatically, 0) = 1
+                              AND COALESCE(d.sample_nature, '') = 'mono_oneshot'
+                              AND d.recommended_root_midi IS NOT NULL
+                              AND COALESCE(d.phase_corr, 0.0) <= 0.992
+                            ORDER BY d.duration_s DESC
+                            LIMIT 12
+                        """):
+                            _fp_g = str(_rw["filepath"] or "")
+                            if _fp_g and _fp_g not in seen_fp and os.path.isfile(_fp_g):
+                                _g_item = dict(_rw)
+                                _g_item["source_type"] = "sample"
+                                _g_item["role"] = slot_role
+                                _g_item["role_score"] = 0.85
+                                _g_item["comfort_score"] = 0.88
+                                _g_item["intent_match"] = 0.18 if ("guitar" in eff_intent_toks or "guitare" in eff_intent_toks) else 0.08
+                                pool_cands.append(_g_item)
+                                seen_fp.add(_fp_g)
+                        _c_arp.close()
+                    except Exception:
+                        pass
             if track_key == "kick":
                 def _kick_rank(c: dict[str, Any]) -> tuple[int, float]:
                     cat_c = infer_sample_category(c.get("category"), c.get("filepath"))
@@ -959,19 +996,23 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
                             elif "pad" in fp_l or cat_c == "synth":
                                 pref = 1 if wants_pad else 2
                     elif any(k in track_key for k in ("arp", "counter", "pluck")):
+                        _piano_used = "piano" in used_families
                         if is_swell_rev or is_loop_name or att > 1500.0 or "jrhodes" in fp_l:
                             pref = 5
                         elif wants_bell and is_bell_pluck and att <= 220.0:
                             pref = 0
-                        elif cat_c in ("guitar", "piano") and not is_rhodes and "jrhodes" not in fp_l and att <= 80.0:
-                            min_d = 0.25 if cat_c == "guitar" else 0.42
-                            pref = 0 if float(c.get("duration_s") or 0.5) >= min_d else 2
+                        elif _piano_used and cat_c in ("guitar", "harp", "pluck") and att <= 80.0 and float(c.get("duration_s") or 0.5) >= 0.25:
+                            pref = 0
+                        elif cat_c == "guitar" and att <= 80.0 and float(c.get("duration_s") or 0.5) >= 0.25:
+                            pref = 0
+                        elif cat_c == "piano" and not is_rhodes and "jrhodes" not in fp_l and att <= 80.0 and float(c.get("duration_s") or 0.5) >= 0.42:
+                            pref = 3 if _piano_used else 0
                         elif is_synth_pad and not is_rhodes and att <= 220.0:
                             pref = 1
                         elif is_bell_pluck and att <= 220.0:
                             pref = 2
                         else:
-                            pref = 3
+                            pref = 4
                     elif any(k in track_key for k in ("lead", "melody")):
                         if is_swell_rev or is_loop_name or att > 1500.0 or "jrhodes" in fp_l:
                             pref = 5
@@ -1183,6 +1224,8 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
                 tr["plugin"] = "sfz_render"
                 for stale_k in ("preset", "plugin_params", "sample_path", "root_note", "fine_tune_ct", "multizone"):
                     tr.pop(stale_k, None)
+                if "piano" in os.path.basename(sfz_pick).lower():
+                    used_families.add("piano")
                 continue
 
             # F6 + variété déterministe par seed : éviter le partage de fichier (perc != hihat)
@@ -1287,6 +1330,10 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
                 else:
                     tr.pop("fine_tune_ct", None)
                 used_paths.add(os.path.normpath(os.path.abspath(rpath)).lower())
+                if not is_perc_track:
+                    _cat_u = infer_sample_category(chosen_slot.get("category"), rpath)
+                    if _cat_u in ("piano", "guitar", "pad", "synth", "bell"):
+                        used_families.add(_cat_u)
                 if chosen_slot.get("centroid_hz") is not None:
                     used_centroids[key] = float(chosen_slot["centroid_hz"])
             else:
@@ -1603,8 +1650,9 @@ def compose_project(project_dir: str, strudel_code: str, palette_id: str = "auto
                         ah = json.load(fh) or {}
                     qg_passed = ah.get("final_passed")
                     last_p = (ah.get("passes") or [{}])[-1]
-                    checks = ((last_p.get("quality_gate") or {}).get("checks") or {})
-                    failed_checks = [k for k, v in checks.items() if isinstance(v, dict) and v.get("passed") is False]
+                    qg_obj = (last_p.get("quality_gate") or {})
+                    checks = (qg_obj.get("checks") or {})
+                    failed_checks = list(qg_obj.get("failures") or [k for k, v in checks.items() if isinstance(v, dict) and v.get("passed") is False])
                 except Exception:
                     pass
             if qg_passed is None and rproc.stdout.strip():
@@ -1613,7 +1661,7 @@ def compose_project(project_dir: str, strudel_code: str, palette_id: str = "auto
                     qg = ra_sum.get("quality_gate") or {}
                     if "passed" in qg:
                         qg_passed = bool(qg["passed"])
-                    failed_checks = [k for k, v in (qg.get("checks") or {}).items() if isinstance(v, dict) and v.get("passed") is False]
+                    failed_checks = list(qg.get("failures") or [k for k, v in (qg.get("checks") or {}).items() if isinstance(v, dict) and v.get("passed") is False])
                 except Exception:
                     pass
             report["render"] = {

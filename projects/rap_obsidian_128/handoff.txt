@@ -1,13 +1,13 @@
 HANDOFF v4 rap_obsidian_128
-strudel=composition.strudel#72a71bdfd2 seed=4208
-bridge_ok=True tracks=10 notes=1565
+strudel=composition.strudel#a92d874f0a seed=4208
+bridge_ok=True tracks=10 notes=1488
 sections=intro,verse,chorus,verse,bridge,chorus,outro
 eval_passed=True compile_passed=True fc_passed=True
-guards={"bass_register_clamped":0,"bass_root_locked":104,"lead_apex_clamped":0,"chords_revoiced":260,"mono_onset_dedup":0,"lead_phrases_transposed":0,"lead_peaks_compressed":0,"octave_folds_breaking_gap_fill":0,"lead_phrase_transposed_by_track":{"lead":0},"chord_symbols_expanded":382,"legato_808":{"legato_extended":27,"glide_marked":13}}
-preflight=PASS gf=1.0 sw=0.792 rest=0.257 bad_leaps=0 (0 rendu: scripts/preflight_strudel_gate.py <projet>)
+guards={"bass_register_clamped":0,"bass_root_locked":104,"lead_apex_clamped":0,"chords_revoiced":205,"mono_onset_dedup":0,"lead_phrases_transposed":0,"lead_peaks_compressed":0,"octave_folds_breaking_gap_fill":0,"lead_phrase_transposed_by_track":{"lead":0},"chord_symbols_expanded":302,"legato_808":{"legato_extended":27,"glide_marked":13}}
+preflight=PASS gf=1.0 sw=0.773 rest=0.257 bad_leaps=0 (0 rendu: scripts/preflight_strudel_gate.py <projet>)
 palette=palette_A samples=10/10 rej=77 FALLBACK_GATE=WARN () theme=organic clap=OFF(dsp_fallback) safety=0err/2warn
 sound_guard=FIXED bass->sxj_808_4_clea(repitch_soft(|d|max=7>5))
 BU=PASS(4/4,fix=0)
 score_ir=score_ir.json plan=arrangement_plan.json haps=composition.strudel.haps.json
-master=renders/master.wav gate=FAIL
+master=renders/master.wav gate=FAIL (lufs=-12.85 vs target=-11.0 (tol 1.2),low_end_share=43.9% > 42.0% (boomy/muddy))
 next: studio_refine(delta_json=...) ou strudel_patch={{"replace_track":"lead","code":"..."}}
