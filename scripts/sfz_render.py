@@ -444,7 +444,7 @@ def render_track_sfz_python(
         "polish": bool(apply_polish),
         "n_regions": len(regions),
     }, separators=(",", ":")).encode("utf-8")
-    key = _cache_key(sfz_path, sig_payload, sr, tail_seconds, extra="py_sfz_v1")
+    key = _cache_key(sfz_path, sig_payload, sr, tail_seconds, extra="py_sfz_v2")
     out_wav = os.path.join(cache_dir, f"{key[:16]}.wav")
     if os.path.isfile(out_wav):
         info = sf.info(out_wav)
@@ -579,6 +579,22 @@ def render_track_sfz_python(
             pass
 
     peak_after = float(np.max(np.abs(mix))) if mix.size else 0.0
+    if peak_after > 1e-9:
+        target_peak = 10.0 ** (PEAK_SAFETY_DBFS / 20.0)
+        try:
+            from gain_staging_lib import measure_active_loudness
+            act = measure_active_loudness(mix, sr)
+            act_lufs = float(act.get("active_lufs", -120.0))
+        except Exception:
+            act_lufs = -120.0
+        if act_lufs > -80.0 and role_l != "probe":
+            # Normaliser à -18 LUFS actif (cohérent avec ANCHOR_PREMASTER_ACTIVE_LUFS=-16), sans clipper
+            target_lufs = -18.0
+            gain_db = min(28.0, max(-12.0, target_lufs - act_lufs))
+            max_safe_gain_db = 20.0 * float(np.log10(max(target_peak / peak_after, 1e-9)))
+            gain_db = min(gain_db, max_safe_gain_db)
+            mix = mix * (10.0 ** (gain_db / 20.0))
+            peak_after = float(np.max(np.abs(mix)))
     peak_dbfs = 20.0 * (float(np.log10(peak_after)) if peak_after > 1e-9 else -120.0)
     if peak_after > 10.0 ** (PEAK_SAFETY_DBFS / 20.0):
         mix = mix * (10.0 ** (PEAK_SAFETY_DBFS / 20.0) / peak_after)
@@ -739,7 +755,8 @@ def _blueprint_total_beats(blueprint: dict[str, Any], sir_tracks: dict[str, Any]
                     o, d, _, _ = _norm_note(ev)
                     if o + d > note_max:
                         note_max = o + d
-    return max(beats, note_max, 64.0)
+    total = max(beats, note_max)
+    return total if total > 0.0 else 64.0
 
 
 def render_sfz_stems_for_blueprint(

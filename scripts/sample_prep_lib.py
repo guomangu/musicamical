@@ -80,8 +80,11 @@ def varispeed_resample(y: np.ndarray, ratio_src_over_dst: float) -> np.ndarray:
 
 
 def pitch_shift_stereo(y: np.ndarray, sr: int, n_steps: float) -> np.ndarray:
-    """Time-preserving stereo pitch-shift (avoid on < 80 Hz 808/sub; use varispeed or Fine tune)."""
-    chans = [librosa.effects.pitch_shift(y[:, c], sr=sr, n_steps=float(n_steps)) for c in range(y.shape[1])]
+    """Time-preserving stereo pitch-shift (avoid on < 80 Hz 808/sub; window courte pour limiter le phasiness)."""
+    chans = [
+        librosa.effects.pitch_shift(y[:, c], sr=sr, n_steps=float(n_steps), n_fft=1024, hop_length=256)
+        for c in range(y.shape[1])
+    ]
     n = min(len(c) for c in chans)
     return np.stack([c[:n] for c in chans], axis=1).astype(np.float32)
 
@@ -200,13 +203,13 @@ def build_multizone_samples(
         try:
             # Gentle stereo low-mid stabilisation (formant-preserving, no mono collapse above 650 Hz)
             mid_p = os.path.join(out_dir, f"{stem}_zone{i}_mid.wav")
-            stabilize_stereo_low_mid(tmp, mid_p, cutoff_hz=650.0, side_keep_low=0.18, side_keep_high=0.85)
+            stabilize_stereo_low_mid(tmp, mid_p, cutoff_hz=180.0, side_keep_low=0.15, side_keep_high=0.92)
             tuning = measure_fft_tuning(mid_p)
             ct = tuning.get("fft_cents_offset")
             if ct is not None and abs(float(ct)) > 3.0 and abs(shift_st) >= 0.05:
                 z_corr = pitch_shift_stereo(y, sr, shift_st - float(ct) / 100.0)
                 sf.write(mid_p, z_corr.astype(np.float32), sr, subtype="PCM_24")
-                stabilize_stereo_low_mid(mid_p, mid_p, cutoff_hz=650.0, side_keep_low=0.18, side_keep_high=0.85)
+                stabilize_stereo_low_mid(mid_p, mid_p, cutoff_hz=180.0, side_keep_low=0.15, side_keep_high=0.92)
                 tuning = measure_fft_tuning(mid_p)
             final_wav = os.path.join(out_dir, f"{stem}_zone{i}_midi{center}.wav")
             os.replace(mid_p, final_wav)

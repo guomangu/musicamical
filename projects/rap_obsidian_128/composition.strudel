@@ -1,8 +1,8 @@
-// @meta 128 D:minor trap_rap V=-0.55 T=0.65 E=0.72 D=0.75 form=I4-V16-C8-V16-B4-C12-O4 dur=120s seed=4208 intent="dark moody melodic rap piano keys 808 trap atmospheric pad warm sub pluck"
+// @meta 128 D:minor trap_rap V=-0.55 T=0.65 E=0.72 D=0.75 form=I4-V16-C8-V16-B4-C12-O4 dur=120s seed=4208 intent="dark moody melodic rap piano keys acoustic guitar 808 trap atmospheric felt pad"
 kit("trap_half", {var: 2, hats: "rolls"})
 transition("before:chorus", "drum_fill_and_riser", {style: "snare_roll"})
 $chords: sectionGrid({default: "Dm7 Bbmaj7 Gm7 Am7", bridge: "Bbmaj7 C Dm7 Am7"}).gain(0.66)
-$pad: sectionGrid({default: "Dm7 Bbmaj7 Gm7 Am7", bridge: "Bbmaj7 C Dm7 Am7"}).gain(0.42).in("intro,chorus,bridge,outro")
-$arp: arp("0 _ ~ ~ 2 _ 1 ~", 4).gain(0.32).in("verse,chorus,bridge")
+$pad: sectionGrid({default: "Dm7 Bbmaj7 Gm7 Am7", bridge: "Bbmaj7 C Dm7 Am7"}).gain(0.45).in("intro,chorus,bridge,outro")
+$arp: arp("0 _ ~ 1 ~ 2 _ ~", 3).gain(0.36).in("verse,chorus,bridge")
 $bass: bassline("1 _ _ ~ ~ 1 _ ~ 1 _ ~ 1 ~ ~ 1 _ 1 _ _ ~ ~ 1 _ ~ 1 _ ~ 1 ~ 1 _ ~", {mode: "root", glide: 45}).slow(4).in("verse,chorus")
-$lead: deg("4 _ 3 _ 2 _ 0 _ ~ ~ 2 _ 3 _ _ ~ 4 _ 3 _ 2 _ 0 _ -1 _ 0 _ ~ ~ _ ~", 4).slow(4).gain(0.58).in("chorus,bridge").lift("chorus", {energy: "+1.5dB"})
+$lead: deg("0 _ _ ~ 3 _ 2 ~ 0 _ ~ ~ 2 _ 4 _ 3 _ 2 _ 0 _ ~ ~", 4).slow(4).gain(0.58).in("chorus,bridge").lift("chorus", {energy: "+1.5dB"})

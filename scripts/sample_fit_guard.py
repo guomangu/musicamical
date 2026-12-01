@@ -518,7 +518,10 @@ def register_fit(
         (entry or {}).get("filepath") or (entry or {}).get("sample_path"),
     )
     dur_s = float((entry or {}).get("duration_s") or (entry or {}).get("duration") or 0.0)
-    if s_max > cap and slot in TONAL_SLOTS and sample_cat in ("808", "bass", "synth", "pad", "vocal", "piano", "guitar"):
+    # Varispeed ±12 st réservé aux synthés/pads/808/vocals ; interdit en +12 st sur piano/guitare
+    # acoustiques où 2x speed transforme un timbre naturel en blip sec type jeu vidéo 80s.
+    varispeed_cats = ("808", "bass", "synth", "pad", "vocal")
+    if s_max > cap and slot in TONAL_SLOTS and (sample_cat in varispeed_cats or sample_cat in ("piano", "guitar")):
         if dur_s <= 0.0:
             fp_chk = (entry or {}).get("filepath") or (entry or {}).get("sample_path")
             if fp_chk and os.path.isfile(str(fp_chk)):
@@ -527,8 +530,8 @@ def register_fit(
                     dur_s = float(_sf.info(str(fp_chk)).duration)
                 except Exception:
                     dur_s = 0.0
-        # Essayer +12 st (si durée >= 1.2 s) puis -12 st (si rn >= 64 et non-basse)
-        for shift in (12, -12):
+        allowed_shifts = (12, -12) if sample_cat in varispeed_cats else ((-12,) if dur_s >= 1.8 else ())
+        for shift in allowed_shifts:
             if shift == 12 and dur_s < 1.2:
                 continue
             if shift == -12 and (slot == "bass_sub" or rn < 64):
@@ -566,10 +569,10 @@ def register_fit(
         best_dist = abs(eff_root - mid_pitch)
         best_rn_mz = eff_root
         best_sh_mz = octave_shift_st
-        for shift in (0, 12, -12):
+        for shift in ((0, 12, -12) if sample_cat in varispeed_cats else (0, -12)):
             if shift == 12 and dur_s < 1.2:
                 continue
-            if shift == -12 and rn < 64:
+            if shift == -12 and (rn < 64 or (sample_cat in ("piano", "guitar") and dur_s < 1.8)):
                 continue
             rn_try = rn + shift
             dist_try = abs(rn_try - mid_pitch)
@@ -577,7 +580,7 @@ def register_fit(
                 best_dist = dist_try
                 best_rn_mz = rn_try
                 best_sh_mz = shift
-        if best_dist <= 4.5:
+        if best_dist <= 5.5:
             multizone_viable = True
             mz_shift_st = best_sh_mz
             mz_root = best_rn_mz

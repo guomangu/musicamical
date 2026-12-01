@@ -218,8 +218,12 @@ def write_handoff(project_dir: str, report: dict[str, Any]) -> str:
     )
     comp_rep = report.get("compile_song") or {}
     rnd_rep = report.get("render") or {}
+    pm_ta = ((report.get("probe_mix") or {}).get("timbre_audit") or {})
     if report.get("master"):
-        master_line = "master=renders/master.wav"
+        qg = rnd_rep.get("quality_gate_passed")
+        master_line = "master=renders/master.wav" + ("" if qg is None else f" gate={'PASS' if qg else 'FAIL'}")
+        if qg is False and rnd_rep.get("failed_checks"):
+            master_line += f" ({','.join(rnd_rep['failed_checks'][:4])})"
     elif report.get("master_stale"):
         master_line = "master=STALE (ancien fichier present, rendu non effectue)"
     elif comp_rep and not comp_rep.get("ok"):
@@ -228,6 +232,9 @@ def write_handoff(project_dir: str, report: dict[str, Any]) -> str:
         master_line = f"master=RENDER_GATE_FAIL (rc={rnd_rep.get('rc', '?')})"
     else:
         master_line = "master=n/a (gridline absent ou auto_master off)"
+    ta_line = ""
+    if pm_ta and not pm_ta.get("passed", True):
+        ta_line = f"probe_timbre=WARN(blocking={','.join(pm_ta.get('blocking_tracks') or [])})"
     lines = [
         f"HANDOFF v4 {os.path.basename(proj)}",
         f"strudel=composition.strudel#{sha} seed={report.get('seed', '?')}",
@@ -239,6 +246,7 @@ def write_handoff(project_dir: str, report: dict[str, Any]) -> str:
         _palette_line(report) + (f" {ms_line}" if ms_line else ""),
         *([sg_line] if sg_line else []),
         *([str((report.get("bottom_up") or {}).get("summary_line"))] if (report.get("bottom_up") or {}).get("summary_line") else []),
+        *([ta_line] if ta_line else []),
         *(["!! RESTART session agent : prod_server.py a changé depuis le démarrage du serveur MCP -> fermer/rouvrir la session (Zed/Antigravity)"] if report.get("stale_server") else []),
         "score_ir=score_ir.json plan=arrangement_plan.json haps=composition.strudel.haps.json",
         master_line,
@@ -626,6 +634,7 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
             cached_note_ranges_and_catalog,
             enforce_blueprint_sample_fit,
             infer_sample_category,
+            note_ranges_by_slot,
             prepare_octave_shifted_sample,
             register_fit,
             resolve_catalog_path,
@@ -658,6 +667,18 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
         cached = cached_note_ranges_and_catalog(proj, bp=bp, slot_for=_SLOT_FOR)
         notes_by_track = cached["notes_by_track"]
         note_ranges = cached["note_ranges"]
+        # Éviter de fusionner l'ambitus grave/médium d'arp [49..65] avec celui de lead [62..70]
+        # (sinon ambitus > 20 st -> candidate_pool['lead_melody'] vidé avant sélection).
+        if notes_by_track and ("lead" in notes_by_track or "melody" in notes_by_track):
+            _pal_slot_for = dict(_SLOT_FOR)
+            for _ak in ("arp", "arpeggio", "counter", "pluck", "bell"):
+                _pal_slot_for[_ak] = "counter_melody"
+            note_ranges_pal = {
+                k: v for k, v in (note_ranges_by_slot(notes_by_track, _pal_slot_for) or {}).items()
+                if k != "counter_melody"
+            } or note_ranges
+        else:
+            note_ranges_pal = note_ranges
 
         needed_roles: list[str] = []
         for tr in bp.get("tracks", []):
@@ -676,7 +697,7 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
             roles=needed_roles or None,
             db_path=DEFAULT_DB_PATH,
             bpm=float(bp.get("bpm") or 0) or None,
-            note_ranges=note_ranges or None,
+            note_ranges=note_ranges_pal or None,
             include_pool=True,
             intent=str(intent or bp.get("intent") or ""),
             palette_strategy=str(palette_strategy or "semantic"),
@@ -799,6 +820,13 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
 
         def _pick_unique_from_pool(slot_role: str, track_key: str) -> dict[str, Any] | None:
             pool_cands = list(candidate_pool.get(slot_role) or [])
+            if any(k in track_key for k in ("arp", "counter", "pluck")):
+                seen_fp = {str(c.get("filepath") or "") for c in pool_cands}
+                for c_alt in (candidate_pool.get("chord_keys") or []):
+                    fp_alt = str(c_alt.get("filepath") or "")
+                    if fp_alt and fp_alt not in seen_fp:
+                        pool_cands.append(c_alt)
+                        seen_fp.add(fp_alt)
             if track_key == "kick":
                 def _kick_rank(c: dict[str, Any]) -> tuple[int, float]:
                     cat_c = infer_sample_category(c.get("category"), c.get("filepath"))
@@ -931,44 +959,52 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
                             elif "pad" in fp_l or cat_c == "synth":
                                 pref = 1 if wants_pad else 2
                     elif any(k in track_key for k in ("arp", "counter", "pluck")):
-                        if is_swell_rev or is_loop_name or att > 1500.0:
-                            pref = 4
-                        elif is_bell_pluck and att <= 220.0:
+                        if is_swell_rev or is_loop_name or att > 1500.0 or "jrhodes" in fp_l:
+                            pref = 5
+                        elif wants_bell and is_bell_pluck and att <= 220.0:
                             pref = 0
+                        elif cat_c in ("guitar", "piano") and not is_rhodes and "jrhodes" not in fp_l and att <= 80.0:
+                            min_d = 0.25 if cat_c == "guitar" else 0.42
+                            pref = 0 if float(c.get("duration_s") or 0.5) >= min_d else 2
                         elif is_synth_pad and not is_rhodes and att <= 220.0:
                             pref = 1
-                        elif cat_c in ("piano", "guitar") and not is_rhodes and att <= 80.0:
-                            pref = 1
-                        else:
+                        elif is_bell_pluck and att <= 220.0:
                             pref = 2
+                        else:
+                            pref = 3
                     elif any(k in track_key for k in ("lead", "melody")):
-                        if is_swell_rev or is_loop_name or att > 1500.0:
-                            pref = 4
+                        if is_swell_rev or is_loop_name or att > 1500.0 or "jrhodes" in fp_l:
+                            pref = 5
                         elif wants_synth_modern and not wants_keys_organic:
                             if (wants_bell and is_bell_pluck) or (is_synth_pad and not is_rhodes and att <= 220.0):
                                 pref = 0
                             elif "headroom_piano_lead" in fp_l or (cat_c in ("piano", "guitar") and not is_rhodes and att <= 80.0):
                                 pref = 1
                             elif is_rhodes:
-                                pref = 2
+                                pref = 3
                             elif cat_c == "vocal" and not is_swell_rev:
                                 pref = 2
                         else:
                             if "headroom_piano_lead" in fp_l or "lead" in fp_l or "tine" in fp_l or "pizz" in fp_l or cat_c == "guitar":
-                                # Éviter d'empiler 2 Rhodes (chords=rhodes + lead=rhodes -> 86 % lowmid)
                                 chords_has_rhodes = any("rhodes" in p for p in used_paths)
                                 if chords_has_rhodes and is_rhodes:
-                                    pref = 1
+                                    pref = 2
                                 else:
                                     pref = 0
-                            elif cat_c == "piano" and "pad" not in fp_l and att <= 80.0:
+                            elif cat_c == "piano" and "pad" not in fp_l and not is_rhodes and att <= 80.0:
                                 pref = 1
                             elif (is_bell_pluck or cat_c == "synth") and "pad" not in fp_l and att <= 80.0:
-                                pref = 1 if wants_bell else 2
+                                pref = 1 if wants_bell else 3
                             elif cat_c == "vocal" and not is_swell_rev:
                                 pref = 3
-                    if is_inharmonic:
+                    if is_inharmonic or "jrhodes" in fp_l:
                         pref = max(pref, 4)
+                    if slot_role in ("chord_keys", "pad_atmosphere", "lead_melody") or any(k in track_key for k in ("arp", "counter", "pluck", "pad", "chord")):
+                        try:
+                            if float(c.get("phase_corr") or 0.0) > 0.992:
+                                pref = max(pref, 4)
+                        except Exception:
+                            pass
                     bell_bonus = 0.14 if (wants_bell and not is_inharmonic and any(w in fp_l for w in ("bell", "chime"))) else 0.0
                     str_bonus = 0.12 if (wants_strings and any(w in fp_l for w in ("hi str", "string", "pad", "cloud"))) else 0.0
                     sc = float(c.get("role_score", 0.5)) * 0.45 + float(c.get("comfort_score", 0.5)) * 0.30 + im + bell_bonus + str_bonus
@@ -1042,31 +1078,39 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
         eff_prof_l = str(prof or "trap_rap").lower()
 
         def _pick_sfz_for_track(slot_role: str, track_key: str) -> str | None:
-            """Sélectionne une vraie banque SFZ multi-samplée (`headroom-piano` / `jRhodes3c`)
-            pour `chords`/`keys`/`piano` quand aucun verrou Samples/ utilisateur n'est actif."""
+            """Sélectionne une vraie banque SFZ multi-samplée (`headroom-piano`) pour
+            accords (`Intimate Piano.sfz`) et lead piano (`Headroom Piano Clean.sfz`),
+            sans varispeed +12 st ni SoundFont orgue 80s."""
             if user_locked or slot_role not in ("chord_keys", "lead_melody"):
                 return None
-            is_keys_role = slot_role == "chord_keys" or any(k in track_key for k in ("chord", "piano", "key", "rhodes"))
             wants_pure_synth = (
                 any(w in eff_intent_l for w in ("synth", "drone", "electronic", "edm", "acid"))
-                and not any(w in eff_intent_l for w in ("piano", "rhodes", "keys", "epiano", "boombap", "jazz", "soul", "lofi"))
+                and not any(w in eff_intent_l for w in ("piano", "keys", "boombap", "jazz", "soul", "lofi"))
             )
-            if not is_keys_role or wants_pure_synth:
+            if wants_pure_synth:
+                return None
+            is_keys_role = slot_role == "chord_keys" or any(k in track_key for k in ("chord", "piano", "key"))
+            is_piano_lead = (
+                slot_role == "lead_melody"
+                and any(k in track_key for k in ("lead", "melody"))
+                and any(w in eff_intent_l for w in ("piano", "keys", "melodic", "rap", "intimate", "moody"))
+                and not any(w in eff_intent_l for w in ("flute", "bell", "vocal"))
+            )
+            if not (is_keys_role or is_piano_lead):
                 return None
             try:
                 from sfz_render import python_sfz_available
             except Exception:
                 return None
             sfz_root = os.path.join(ROOT, "soundbanks", "sfz")
-            rhodes = os.path.join(sfz_root, "jRhodes3c", "jRhodes3c-looped-flac-sfz", "_jRhodes-stereo-looped.sfz")
             intimate = os.path.join(sfz_root, "headroom-piano", "Intimate Piano.sfz")
             clean_p = os.path.join(sfz_root, "headroom-piano", "Headroom Piano Clean.sfz")
-            if any(w in eff_intent_l for w in ("rhodes", "epiano", "soul", "soulful", "jazz", "lofi", "boombap")) or eff_prof_l in ("lofi_chill", "jazz_acoustic"):
-                order = (rhodes, intimate, clean_p)
+            if is_piano_lead and not is_keys_role:
+                order = (clean_p, intimate)
             elif valence < -0.2 or any(w in eff_intent_l for w in ("intimate", "dark", "moody", "sad", "sombre", "trap", "rap")):
-                order = (intimate, clean_p, rhodes)
+                order = (intimate, clean_p)
             else:
-                order = (clean_p, intimate, rhodes)
+                order = (clean_p, intimate)
             for cand_sfz in order:
                 if python_sfz_available(cand_sfz):
                     return cand_sfz
@@ -1550,10 +1594,34 @@ def compose_project(project_dir: str, strudel_code: str, palette_id: str = "auto
             rproc = subprocess.run(ra_cmd, capture_output=True, text=True, timeout=1800)
             master_wav = os.path.join(proj, "renders", "master.wav")
             master = master_wav if (rproc.returncode == 0 and os.path.isfile(master_wav)) else None
+            qg_passed: bool | None = None
+            failed_checks: list[str] = []
+            ah_path = os.path.join(proj, "renders", "autofix_history.json")
+            if os.path.isfile(ah_path):
+                try:
+                    with open(ah_path, encoding="utf-8") as fh:
+                        ah = json.load(fh) or {}
+                    qg_passed = ah.get("final_passed")
+                    last_p = (ah.get("passes") or [{}])[-1]
+                    checks = ((last_p.get("quality_gate") or {}).get("checks") or {})
+                    failed_checks = [k for k, v in checks.items() if isinstance(v, dict) and v.get("passed") is False]
+                except Exception:
+                    pass
+            if qg_passed is None and rproc.stdout.strip():
+                try:
+                    ra_sum = json.loads(rproc.stdout)
+                    qg = ra_sum.get("quality_gate") or {}
+                    if "passed" in qg:
+                        qg_passed = bool(qg["passed"])
+                    failed_checks = [k for k, v in (qg.get("checks") or {}).items() if isinstance(v, dict) and v.get("passed") is False]
+                except Exception:
+                    pass
             report["render"] = {
                 "ok": rproc.returncode == 0,
                 "rc": rproc.returncode,
                 "wav_exists": os.path.isfile(master_wav),
+                "quality_gate_passed": qg_passed,
+                "failed_checks": failed_checks,
                 "stderr_tail": (rproc.stderr or "")[-220:] if rproc.returncode != 0 else "",
             }
             if os.path.isfile(master_wav):

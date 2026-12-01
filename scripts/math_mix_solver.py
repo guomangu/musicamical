@@ -121,38 +121,70 @@ def stem_psd(audio: np.ndarray, sr: int, freqs: np.ndarray) -> np.ndarray:
     return psd
 
 
-def _rbj_mag2(kind: str, f0: np.ndarray, gain_db: np.ndarray, q: float, z1: np.ndarray, z2: np.ndarray, sr: int) -> np.ndarray:
+def _rbj_mag2(
+    kind: str,
+    f0: np.ndarray,
+    gain_db: np.ndarray,
+    q: float,
+    z1: np.ndarray,
+    z2: np.ndarray,
+    sr: int,
+    *,
+    trig: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None = None,
+) -> np.ndarray:
     """|H(e^jw)|² analytique de biquads RBJ (Audio EQ Cookbook), vectorisé : f0/gain (N,), z (K,) → (N, K)."""
     f0 = np.clip(np.asarray(f0, dtype=np.float64), 20.0, sr / 2.0 - 100.0)
     gain_db = np.asarray(gain_db, dtype=np.float64)
     n = f0.shape[0] if f0.ndim else 1
-    f0 = np.broadcast_to(f0, (n,)).astype(np.float64)
-    gain_db = np.broadcast_to(gain_db, (n,)).astype(np.float64)
-    w0 = 2.0 * np.pi * f0 / sr
+    f0 = np.broadcast_to(f0, (n,))
+    gain_db = np.broadcast_to(gain_db, (n,))
+    w0 = (2.0 * np.pi / sr) * f0
     cosw0 = np.cos(w0)
     sinw0 = np.sin(w0)
     alpha = sinw0 / (2.0 * max(q, 1e-3))
-    A = 10.0 ** (gain_db / 40.0)
     if kind == "hpf":
-        b = np.stack([(1 + cosw0) / 2, -(1 + cosw0), (1 + cosw0) / 2], axis=1)
-        a = np.stack([1 + alpha, -2 * cosw0, 1 - alpha], axis=1)
+        b0 = (1.0 + cosw0) * 0.5
+        b1 = -(1.0 + cosw0)
+        b2 = b0
+        a0 = 1.0 + alpha
+        a1 = -2.0 * cosw0
+        a2 = 1.0 - alpha
     elif kind == "peak":
-        b = np.stack([1 + alpha * A, -2 * cosw0, 1 - alpha * A], axis=1)
-        a = np.stack([1 + alpha / A, -2 * cosw0, 1 - alpha / A], axis=1)
+        A = 10.0 ** (gain_db * 0.025)
+        am = alpha * A
+        ad = alpha / A
+        b0 = 1.0 + am
+        b1 = -2.0 * cosw0
+        b2 = 1.0 - am
+        a0 = 1.0 + ad
+        a1 = b1
+        a2 = 1.0 - ad
     elif kind == "high_shelf":
-        sq = np.sqrt(A)
-        b = np.stack([A * ((A + 1) + (A - 1) * cosw0 + 2 * sq * alpha),
-                      -2 * A * ((A - 1) + (A + 1) * cosw0),
-                      A * ((A + 1) + (A - 1) * cosw0 - 2 * sq * alpha)], axis=1)
-        a = np.stack([(A + 1) - (A - 1) * cosw0 + 2 * sq * alpha,
-                      -2 * ((A - 1) - (A + 1) * cosw0),
-                      (A + 1) - (A - 1) * cosw0 - 2 * sq * alpha], axis=1)
+        A = 10.0 ** (gain_db * 0.025)
+        sq2a = 2.0 * np.sqrt(A) * alpha
+        ap1 = A + 1.0
+        am1 = A - 1.0
+        b0 = A * (ap1 + am1 * cosw0 + sq2a)
+        b1 = -2.0 * A * (am1 + ap1 * cosw0)
+        b2 = A * (ap1 + am1 * cosw0 - sq2a)
+        a0 = ap1 - am1 * cosw0 + sq2a
+        a1 = -2.0 * (am1 - ap1 * cosw0)
+        a2 = ap1 - am1 * cosw0 - sq2a
     else:
         return np.ones((n, len(z1)))
-    z1b = z1[None, :]
-    z2b = z2[None, :]
-    H = (b[:, 0:1] + b[:, 1:2] * z1b + b[:, 2:3] * z2b) / (a[:, 0:1] + a[:, 1:2] * z1b + a[:, 2:3] * z2b)
-    return np.abs(H) ** 2
+
+    if trig is not None:
+        c1, s1, c2, s2 = trig
+    else:
+        c1, s1 = z1.real, -z1.imag
+        c2, s2 = z2.real, -z2.imag
+
+    # |c0 + c1*e^{-jw} + c2*e^{-2jw}|² en float64 pur (sans allocation np.stack ni abs complexe)
+    n_re = b0[:, None] + b1[:, None] * c1 + b2[:, None] * c2
+    n_im = b1[:, None] * s1 + b2[:, None] * s2
+    d_re = a0[:, None] + a1[:, None] * c1 + a2[:, None] * c2
+    d_im = a1[:, None] * s1 + a2[:, None] * s2
+    return (n_re * n_re + n_im * n_im) / np.maximum(d_re * d_re + d_im * d_im, 1e-24)
 
 
 def _role_of(name: str) -> str:
@@ -353,9 +385,25 @@ class _Surrogate:
         self.S = So
         self.freqs = self.freqs_o
         self.B = bark_projection(self.freqs)
+        self.B_T = np.ascontiguousarray(self.B.T)
         w = 2.0 * np.pi * self.freqs / sr
         self.z1 = np.exp(-1j * w)
         self.z2 = self.z1 * self.z1
+        self._trig = (
+            np.ascontiguousarray(self.z1.real),
+            np.ascontiguousarray(-self.z1.imag),
+            np.ascontiguousarray(self.z2.real),
+            np.ascontiguousarray(-self.z2.imag),
+        )
+        cal = load_calibration()
+        gscale = cal["eq"].get("gain_scale") or {}
+        self._gscale_low = float(gscale.get("low", 1.0))
+        self._gscale_mid = float(gscale.get("mid", 1.0))
+        self._gscale_high = float(gscale.get("high", 1.0))
+        self._q_scale = float(cal["eq"].get("q_scale", 1.0))
+        self._f280 = np.full(self.N, 280.0)
+        self._f7500 = np.full(self.N, 7500.0)
+        self._zeros_n = np.zeros(self.N)
         self.k_band = k_weight_band_gains(sr)
         centers = bark_band_centers()
         self.lead_bands = np.where((centers >= 500) & (centers <= 4000))[0]
@@ -374,20 +422,18 @@ class _Surrogate:
 
     def band_energies(self, gains_db: np.ndarray, eqs: list[dict[str, float]]) -> np.ndarray:
         """E_i(b) = 10^(g/10) * B @ (|H_i|² * S_i)  → matrice (N, 24), vectorisé sur les pistes."""
-        cal = load_calibration()
-        gscale = cal["eq"].get("gain_scale") or {}
-        q_scale = float(cal["eq"].get("q_scale", 1.0))
-        hpf = np.array([e["hpf"] for e in eqs])
-        g_lm = np.array([e["g_lm"] for e in eqs]) * float(gscale.get("low", 1.0))
-        g_mid = np.array([e["g_mid"] for e in eqs]) * float(gscale.get("mid", 1.0))
-        f_mid = np.array([e["f_mid"] for e in eqs])
-        g_hs = np.array([e["g_hs"] for e in eqs]) * float(gscale.get("high", 1.0))
-        h = (_rbj_mag2("hpf", hpf, np.zeros(self.N), 0.7071, self.z1, self.z2, self.sr)
-             * _rbj_mag2("peak", np.full(self.N, 280.0), g_lm, 1.2 * q_scale, self.z1, self.z2, self.sr)
-             * _rbj_mag2("peak", f_mid, g_mid, 1.6 * q_scale, self.z1, self.z2, self.sr)
-             * _rbj_mag2("high_shelf", np.full(self.N, 7500.0), g_hs, 0.7071, self.z1, self.z2, self.sr))
-        E = np.einsum("bk,nk->nb", self.B, h * self.S) * (10.0 ** (gains_db / 10.0))[:, None]
-        return E
+        hpf = np.fromiter((e["hpf"] for e in eqs), dtype=np.float64, count=self.N)
+        g_lm = np.fromiter((e["g_lm"] for e in eqs), dtype=np.float64, count=self.N) * self._gscale_low
+        g_mid = np.fromiter((e["g_mid"] for e in eqs), dtype=np.float64, count=self.N) * self._gscale_mid
+        f_mid = np.fromiter((e["f_mid"] for e in eqs), dtype=np.float64, count=self.N)
+        g_hs = np.fromiter((e["g_hs"] for e in eqs), dtype=np.float64, count=self.N) * self._gscale_high
+        h = (
+            _rbj_mag2("hpf", hpf, self._zeros_n, 0.7071, self.z1, self.z2, self.sr, trig=self._trig)
+            * _rbj_mag2("peak", self._f280, g_lm, 1.2 * self._q_scale, self.z1, self.z2, self.sr, trig=self._trig)
+            * _rbj_mag2("peak", f_mid, g_mid, 1.6 * self._q_scale, self.z1, self.z2, self.sr, trig=self._trig)
+            * _rbj_mag2("high_shelf", self._f7500, g_hs, 0.7071, self.z1, self.z2, self.sr, trig=self._trig)
+        )
+        return ((h * self.S) @ self.B_T) * (10.0 ** (gains_db * 0.1))[:, None]
 
     def loudness(self, gains_db: np.ndarray, eqs: list[dict[str, float]]) -> np.ndarray:
         """Sonie active K-weighted par piste (dB), constante d'étalonnage implicite (les
@@ -408,20 +454,29 @@ def _corridor_loss(Enorm: np.ndarray, p10: np.ndarray, p90: np.ndarray, p50: np.
     return float(per_band.mean()), per_band
 
 
-def _masking_loss(E: np.ndarray, names: list[str], roles: dict[str, str]) -> float:
-    li = _find_role(names, roles, "lead")
-    ci = _find_role(names, roles, "harmony")
+def _masking_loss(
+    E: np.ndarray,
+    names: list[str],
+    roles: dict[str, str],
+    role_indices: tuple[int | None, int | None, int | None, int | None] | None = None,
+) -> float:
+    if role_indices is None:
+        li = _find_role(names, roles, "lead")
+        ci = _find_role(names, roles, "harmony")
+        ki = _find_role(names, roles, "kick")
+        bi = _find_role(names, roles, "bass")
+    else:
+        li, ci, ki, bi = role_indices
     loss = 0.0
-    if li is not None and ci is not None:
-        for b in _LEAD_BANDS_CACHE:
-            ratio = 10.0 * math.log10((E[li, b] + EPS) / (E[ci, b] + EPS))
-            loss += max(0.0, 3.0 - ratio) ** 2
-    ki = _find_role(names, roles, "kick")
-    bi = _find_role(names, roles, "bass")
-    if ki is not None and bi is not None:
-        for b in _LOW_BANDS_CACHE:
-            ek, eb = E[ki, b], E[bi, b]
-            loss += 0.5 * (min(ek, eb) / (ek + eb + EPS)) ** 2
+    if li is not None and ci is not None and _LEAD_BANDS_CACHE:
+        r_lead = 10.0 * np.log10((E[li, _LEAD_BANDS_CACHE] + EPS) / (E[ci, _LEAD_BANDS_CACHE] + EPS))
+        diff = np.maximum(0.0, 3.0 - r_lead)
+        loss += float(np.dot(diff, diff))
+    if ki is not None and bi is not None and _LOW_BANDS_CACHE:
+        ek = E[ki, _LOW_BANDS_CACHE]
+        eb = E[bi, _LOW_BANDS_CACHE]
+        ov = np.minimum(ek, eb) / (ek + eb + EPS)
+        loss += 0.5 * float(np.dot(ov, ov))
     return loss
 
 
@@ -534,6 +589,12 @@ def solve_mix_parameters(
         return eqs
 
     cur = {"g": np.zeros(n)}
+    _role_indices = (
+        _find_role(names, roles, "lead"),
+        _find_role(names, roles, "harmony"),
+        _find_role(names, roles, "kick"),
+        _find_role(names, roles, "bass"),
+    )
 
     def objective(x: np.ndarray) -> float:
         eqs = unpack(x)
@@ -542,7 +603,7 @@ def solve_mix_parameters(
         mix = E.sum(axis=0)
         Enorm = mix / max(mix.sum(), EPS)
         lc, _ = _corridor_loss(Enorm, p10, p90, p50)
-        lm = _masking_loss(E, names, roles)
+        lm = _masking_loss(E, names, roles, _role_indices)
         pars = sum(e["g_lm"] ** 2 + e["g_mid"] ** 2 + e["g_hs"] ** 2 for e in eqs)
         return 10.0 * lc + 2.0 * lm + 0.15 * pars
 
@@ -554,7 +615,7 @@ def solve_mix_parameters(
         lo += [math.log(hpf_lo), EQ_BOUNDS["g_lm"][0], EQ_BOUNDS["g_mid"][0], math.log(EQ_BOUNDS["f_mid"][0]), EQ_BOUNDS["g_hs"][0]]
         hi += [math.log(hpf_hi), EQ_BOUNDS["g_lm"][1], EQ_BOUNDS["g_mid"][1], math.log(EQ_BOUNDS["f_mid"][1]), EQ_BOUNDS["g_hs"][1]]
     res = _opt.minimize(objective, np.array(x0), method="L-BFGS-B",
-                        bounds=list(zip(lo, hi)), options={"maxiter": 15, "ftol": 1e-9})
+                        bounds=list(zip(lo, hi)), options={"maxiter": 12, "ftol": 1e-8})
     eqs = unpack(res.x)
 
     # ---------- Bloc 2 : gains exacts (lsq_linear borné + planchers + low_end_share) ----------
@@ -657,7 +718,7 @@ def solve_mix_parameters(
     for _pass in range(2):
         res = _opt.minimize(objective, x_cur, method="L-BFGS-B",
                             bounds=list(zip(lo, hi)),
-                            options={"maxiter": 12 if _pass == 0 else 6, "ftol": 1e-9})
+                            options={"maxiter": 9 if _pass == 0 else 5, "ftol": 1e-8})
         x_cur = res.x
         eqs = unpack(res.x)
         gains = solve_gains(eqs)
@@ -746,21 +807,27 @@ def solve_mix_parameters(
     def limiter_model(mix: np.ndarray, gain_db: float, ceiling_db: float) -> tuple[np.ndarray, float, float]:
         thr = 10.0 ** (ceiling_db / 20.0)
         y = mix * (10.0 ** (gain_db / 20.0))
-        over = np.abs(y) > thr
-        y = y.copy()
-        y[over] = np.sign(y[over]) * thr
+        if float(np.max(np.abs(y))) > thr:
+            y = np.clip(y, -thr, thr)
         tp = 20.0 * math.log10(max(float(np.max(np.abs(y))), 1e-12))
         return y, tp, gain_db
 
+    _pyln_meter = None
+    try:
+        import pyloudnorm as pyln
+        _pyln_meter = pyln.Meter(sr)
+    except Exception:
+        _pyln_meter = None
+
     def integrated_lufs(y: np.ndarray) -> float:
-        try:
-            import pyloudnorm as pyln
-            meter = pyln.Meter(sr)
-            return float(meter.integrated_loudness(y))
-        except Exception:
-            sos = _sig.butter(2, 38.0, btype="highpass", fs=sr, output="sos")
-            z = _sig.sosfilt(sos, y.mean(axis=1) if y.ndim == 2 else y)
-            return 10.0 * math.log10(max(float(np.mean(z * z)), 1e-12)) - 0.691 - 10 * math.log10(2.0)
+        if _pyln_meter is not None:
+            try:
+                return float(_pyln_meter.integrated_loudness(y))
+            except Exception:
+                pass
+        sos = _sig.butter(2, 38.0, btype="highpass", fs=sr, output="sos")
+        z = _sig.sosfilt(sos, y.mean(axis=1) if y.ndim == 2 else y)
+        return 10.0 * math.log10(max(float(np.mean(z * z)), 1e-12)) - 0.691 - 10 * math.log10(2.0)
 
     def short_term_plr_min(y: np.ndarray, floor_lu: float) -> float:
         win = int(3.0 * sr)
@@ -779,11 +846,12 @@ def solve_mix_parameters(
         return float(min(plrs)) if plrs else 99.0
 
     base_lufs = integrated_lufs(mixed)
-    # dichotomie exacte du gain limiteur (≤ 8 itérations)
+    base_pk_db = 20.0 * math.log10(max(float(np.max(np.abs(mixed))), 1e-12))
+    # dichotomie exacte scalaire du gain limiteur (≤ 8 itérations, 0 copie d'array)
     g_lo, g_hi = 0.0, max_lim_gain
     for _ in range(8):
         g_mid = (g_lo + g_hi) / 2.0
-        _, tp, _ = limiter_model(mixed, g_mid, ceiling)
+        tp = min(ceiling, base_pk_db + g_mid)
         if tp > ceiling + 0.05:
             g_hi = g_mid
         else:
@@ -971,7 +1039,7 @@ def solve_probe_and_write_overrides(
     energy: float = 0.7,
     depth: float = 0.5,
     *,
-    scope_bars: str = "1-8",
+    scope_bars: str = "1-4",
     user_overrides: dict | None = None,
 ) -> dict[str, Any]:
     """Boucle rapide pré-master (0 token) : compile `core_probe.gridline` (--probe),
@@ -1011,7 +1079,7 @@ def solve_probe_and_write_overrides(
 
     p_rnd = subprocess.run(
         ["gridline", "render", probe_gl, "--stems", "--no-master-fx", "--scope", f"range:{scope_bars}", "-o", raw_stems.rstrip("/") + "/"],
-        capture_output=True, text=True, timeout=180,
+        capture_output=True, text=True, timeout=360,
     )
     if p_rnd.returncode != 0:
         return {
@@ -1021,21 +1089,59 @@ def solve_probe_and_write_overrides(
             "stderr": (p_rnd.stderr or p_rnd.stdout or "")[-400:],
         }
 
-    # Métadonnées pistes depuis song_blueprint.json pour préserver les rôles exacts
+    # Métadonnées pistes depuis song_blueprint.json + core_probe.gridline
+    bp_obj: dict[str, Any] = {}
     bp_roles: dict[str, str] = {}
     bp_path = os.path.join(proj, "song_blueprint.json")
     if os.path.isfile(bp_path):
         try:
             with open(bp_path, encoding="utf-8") as fh:
-                bp_obj = json.load(fh)
+                bp_obj = json.load(fh) or {}
             for tr in bp_obj.get("tracks") or []:
                 if isinstance(tr, dict) and tr.get("name"):
                     bp_roles[str(tr["name"]).lower()] = str(tr.get("role") or tr["name"])
         except Exception:
             pass
 
+    probe_vols: dict[str, tuple[float, float]] = {}
+    try:
+        import re as _re
+        with open(probe_gl, encoding="utf-8") as fh:
+            probe_doc = json.load(fh) or {}
+        mix_vols = {
+            mt.get("id"): float(mt.get("volume", 0.80) or 0.80)
+            for mt in (probe_doc.get("mixer") or [])
+            if isinstance(mt, dict) and mt.get("id") is not None
+        }
+        for ch in (probe_doc.get("channels") or []):
+            if not isinstance(ch, dict):
+                continue
+            cname = str(ch.get("name") or "").strip().lower()
+            base_c = _re.sub(r"\s+z\d+$", "", cname)
+            base_slug = _re.sub(r"[\s\-]+", "_", base_c).strip("_")
+            ch_v = ch.get("volume")
+            if ch_v is None and isinstance(ch.get("plugin"), dict):
+                params = ch["plugin"].get("params")
+                if isinstance(params, list) and len(params) > 10 and isinstance(params[10], (int, float)):
+                    ch_v = float(params[10])
+            ch_vol = float(ch_v if ch_v is not None else 0.80)
+            ins_vol = mix_vols.get(ch.get("mixerTrack"), 0.80)
+            for k in (cname, base_c, base_slug):
+                if k:
+                    probe_vols.setdefault(k, (ch_vol, ins_vol))
+    except Exception:
+        pass
+
     stems_audio: dict[str, tuple[np.ndarray, int]] = {}
     tracks_meta: dict[str, dict[str, Any]] = {}
+    sc_metrics: dict[str, dict[str, Any]] = {}
+    gs_input: dict[str, dict[str, Any]] = {}
+    try:
+        from gain_staging_lib import measure_active_loudness, compute_gain_staging_plan
+    except Exception:
+        measure_active_loudness = None
+        compute_gain_staging_plan = None
+
     for fn in sorted(os.listdir(raw_stems)):
         if not fn.lower().endswith((".wav", ".flac", ".ogg")):
             continue
@@ -1048,12 +1154,59 @@ def solve_probe_and_write_overrides(
         stems_audio[tname] = (y, int(sr))
         raw_role = bp_roles.get(tname) or tname
         tracks_meta[tname] = {"role": _role_of(raw_role), "wetness_score": 0.5, "initial_pan": 0.0}
+        if measure_active_loudness is not None:
+            ld = measure_active_loudness(y, int(sr))
+            ch_vol, ins_vol = probe_vols.get(tname, (0.80, 0.80))
+            ins_shift_db = 40.0 * math.log10(1.0 / max(ins_vol, 0.05))
+            act_lufs = round(float(ld["active_lufs"]) + ins_shift_db, 2)
+            pk_db = round(float(ld["peak_dbfs"]) + ins_shift_db, 2)
+            sc_metrics[tname] = {
+                "track": tname,
+                "slug": tname,
+                "role": raw_role,
+                "active_lufs": act_lufs,
+                "active_rms_db": round(float(ld["active_rms_db"]) + ins_shift_db, 2),
+                "peak_dbfs": pk_db,
+                "rendered_volume": round(ch_vol, 4),
+                "is_effectively_silent": bool(ld.get("is_effectively_silent")),
+            }
+            gs_input[tname] = {
+                "role": raw_role,
+                "active_lufs": act_lufs,
+                "peak_dbfs": pk_db,
+                "current_volume": round(ch_vol, 4),
+                "is_effectively_silent": bool(ld.get("is_effectively_silent")),
+            }
 
     if not stems_audio:
         return {"ok": False, "stage": "probe_empty_stems", "reason": "no_active_channel_stems"}
 
+    # Écrire soundcheck_metrics.json pour que song_builder calibre les faders sur mesures réelles
+    stems_for_solver = dict(stems_audio)
+    if sc_metrics and compute_gain_staging_plan is not None:
+        diag_dir = os.path.join(proj, "renders", "diagnostics")
+        os.makedirs(diag_dir, exist_ok=True)
+        sc_path = os.path.join(diag_dir, "soundcheck_metrics.json")
+        tmp_sc = sc_path + ".tmp"
+        with open(tmp_sc, "w", encoding="utf-8") as fh:
+            json.dump(sc_metrics, fh, ensure_ascii=False, indent=2)
+        os.replace(tmp_sc, sc_path)
+        has_drums = bool(bp_obj.get("has_drums", True))
+        gs_plan = compute_gain_staging_plan(
+            gs_input, mix_profile=mix_profile, has_drums=has_drums, max_delta_db=16.0
+        )
+        for tname, (y, sr) in stems_audio.items():
+            entry = (gs_plan.get("tracks") or {}).get(tname)
+            if entry:
+                ch_vol, ins_vol = probe_vols.get(tname, (0.80, 0.80))
+                rec_vol = float(entry["recommended_volume"])
+                res_db = float(entry.get("residual_gain_db") or 0.0)
+                rec_ins = float(np.clip(10.0 ** (res_db / 40.0), 0.15, 1.25))
+                applied_db = 40.0 * math.log10(max(rec_vol, 1e-6) / max(ch_vol, 1e-6)) + 40.0 * math.log10(max(rec_ins, 1e-6) / max(ins_vol, 1e-6))
+                stems_for_solver[tname] = (y * (10.0 ** (applied_db / 20.0)), sr)
+
     sol = solve_mix_parameters(
-        stems_audio, tracks_meta, mix_profile,
+        stems_for_solver, tracks_meta, mix_profile,
         {"valence": valence, "tension": 0.4, "energy": energy, "depth": depth},
         bpm, user_overrides=user_overrides,
     )
@@ -1061,7 +1214,17 @@ def solve_probe_and_write_overrides(
     with open(sol_path, "w", encoding="utf-8") as fh:
         json.dump(sol, fh, ensure_ascii=False, indent=2, default=str)
 
-    # Écrire gain_staging_overrides.json (trims bornés [-8, +8] dB) sans écraser d'autres champs
+    timbre_audit: dict[str, Any] = {}
+    try:
+        from stem_timbre_audit import audit_probe_stems_dir
+        timbre_audit = audit_probe_stems_dir(raw_stems, blueprint=bp_obj)
+        ta_path = os.path.join(raw_stems, "timbre_audit.json")
+        with open(ta_path, "w", encoding="utf-8") as fh:
+            json.dump(timbre_audit, fh, ensure_ascii=False, indent=2)
+    except Exception:
+        timbre_audit = {}
+
+    # Écrire gain_staging_overrides.json (trims résiduels [-4, +4] dB + pan, sans double-comptage)
     ov_path = os.path.join(proj, "gain_staging_overrides.json")
     existing_ov: dict[str, Any] = {}
     if os.path.isfile(ov_path):
@@ -1071,10 +1234,11 @@ def solve_probe_and_write_overrides(
         except Exception:
             existing_ov = {}
 
+    trim_cap = 4.0 if sc_metrics else 8.0
     for tname, tinfo in (sol.get("tracks") or {}).items():
         trim_db = float(tinfo.get("gain_trim_db") or 0.0)
         entry = dict(existing_ov.get(tname) or {})
-        entry["volume_trim_db"] = round(float(np.clip(trim_db, -8.0, 8.0)), 2)
+        entry["volume_trim_db"] = round(float(np.clip(trim_db, -trim_cap, trim_cap)), 2)
         entry["pan"] = tinfo.get("pan")
         entry["source"] = "math_mix_solver_probe"
         existing_ov[tname] = entry
@@ -1088,10 +1252,16 @@ def solve_probe_and_write_overrides(
         "ok": True,
         "solution_path": sol_path,
         "overrides_path": ov_path,
+        "soundcheck_metrics_written": bool(sc_metrics),
         "n_stems": len(stems_audio),
         "solve_time_ms": sol.get("solve_time_ms"),
         "predicted_metrics": sol.get("predicted_metrics"),
         "saturated_tracks_for_swap": sol.get("saturated_tracks_for_swap"),
+        "timbre_audit": {
+            "passed": timbre_audit.get("passed", True),
+            "blocking_tracks": timbre_audit.get("blocking_tracks") or [],
+            "n_issues": timbre_audit.get("n_issues", 0),
+        } if timbre_audit else {},
     }
 
 

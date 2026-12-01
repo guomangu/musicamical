@@ -96,7 +96,7 @@ ROLE_CATEGORIES = ("kick", "snare", "hihat", "perc", "bass_808", "pad", "keys", 
 # ---------------------------------------------------------------------------
 PERC_ROLE_CATEGORIES = ("kick", "snare", "hihat", "perc")
 TONAL_NAME_TOKENS = ("stab", "chord", "pluck", "pad", "synth", "lead", "arp", "bell",
-                     "melody", "piano", "rhodes", "organ", "keys", "vocal", "vox", "string", "brass")
+                     "melody", "piano", "rhodes", "organ", "keys", "vocal", "vox", "string", "brass", "guitar")
 FORBIDDEN_PERC_PATH_SEGMENTS = ("other", "melodic", "tonal", "chords", "pads", "leads",
                                 "keys", "vocals", "melody", "oneshot_melodic")
 
@@ -200,8 +200,8 @@ _ROLE_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("hihat", ("hihat", "hi-hat", "hi_hat", "hat", "hh", "oh", "open hat", "open_hat", "openhat")),
     ("bass_808", ("808", "sub", "reese", "bass")),
     ("pad", ("pad", "ambient", "atmosphere", "drone", "texture")),
-    ("keys", ("piano", "keys", "rhodes", "epiano", "organ", "chord", "pluck")),
-    ("lead", ("lead", "melody", "bell", "mallet", "brass", "arp")),
+    ("keys", ("piano", "keys", "rhodes", "epiano", "organ", "chord", "pluck", "guitar", "harp")),
+    ("lead", ("lead", "melody", "bell", "mallet", "brass", "arp", "flute", "violin", "cello", "sax")),
     ("perc", ("perc", "shaker", "tamb", "conga", "bongo", "tom", "cowbell", "crash", "ride", "cymbal")),
     ("fx", ("fx", "riser", "sweep", "impact", "downlifter", "uplifter", "glitch", "noise", "transition")),
 ]

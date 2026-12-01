@@ -116,20 +116,28 @@ def ensure_ir_assets(ir_dir: str = IR_DIR, sr: int = IR_SR, force: bool = False)
 
 
 def apply_ir_convolution(x: np.ndarray, ir: np.ndarray, wet: float = 0.2) -> np.ndarray:
-    """Convolution FFT + mix wet/dry avec normalisation RMS exacte (zéro changement de loudness)."""
+    """Convolution FFT + mix wet/dry avec normalisation RMS exacte (préserve la stéréo L/R)."""
     from scipy.signal import fftconvolve
 
-    mono = x.mean(axis=1) if x.ndim > 1 else x
-    conv = fftconvolve(mono, ir, mode="full")[: len(mono)]
-    rms_in = float(np.sqrt(np.mean(np.square(mono.astype(np.float64)))))
-    rms_conv = float(np.sqrt(np.mean(np.square(conv.astype(np.float64)))))
-    if rms_conv > 1e-9:
-        conv = conv * (rms_in / rms_conv)
+    arr = np.asarray(x, dtype=np.float64)
     w = float(np.clip(wet, 0.0, 0.4))
-    mixed = (1.0 - w) * mono.astype(np.float64) + w * conv
-    if x.ndim > 1:
-        return np.stack([mixed, mixed], axis=1)
-    return mixed
+    if arr.ndim == 1 or arr.shape[1] == 1:
+        mono = arr[:, 0] if arr.ndim > 1 else arr
+        conv = fftconvolve(mono, ir, mode="full")[: len(mono)]
+        rms_in = float(np.sqrt(np.mean(np.square(mono))))
+        rms_conv = float(np.sqrt(np.mean(np.square(conv))))
+        if rms_conv > 1e-9:
+            conv = conv * (rms_in / rms_conv)
+        mixed = (1.0 - w) * mono + w * conv
+        return np.stack([mixed, mixed], axis=1) if arr.ndim > 1 else mixed
+
+    n_samp, n_ch = arr.shape[0], arr.shape[1]
+    conv_st = np.stack([fftconvolve(arr[:, c], ir, mode="full")[:n_samp] for c in range(n_ch)], axis=1)
+    rms_in = float(np.sqrt(np.mean(np.square(arr))))
+    rms_conv = float(np.sqrt(np.mean(np.square(conv_st))))
+    if rms_conv > 1e-9:
+        conv_st = conv_st * (rms_in / rms_conv)
+    return (1.0 - w) * arr + w * conv_st
 
 
 def dynamic_lpf(x: np.ndarray, sr: int, sharpness: float, attack_soft_ms: float = 3.0) -> np.ndarray:

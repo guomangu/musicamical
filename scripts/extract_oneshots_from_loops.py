@@ -89,9 +89,39 @@ def _save_and_verify(
         os.remove(out_path)
         return None
     if require_chromatic:
-        if not dsp.get("playable_chromatically") or dsp.get("midi_root") is None:
+        midi_root = dsp.get("midi_root")
+        if (
+            not dsp.get("playable_chromatically")
+            or midi_root is None
+            or int(midi_root) < 36
+            or int(midi_root) > 84
+            or str(dsp.get("sample_nature") or "") != "mono_oneshot"
+        ):
             os.remove(out_path)
             return None
+        # Vérification YIN indépendante pour bloquer les erreurs d'octave (+12/-12 st) d'indexation
+        try:
+            m_sig = x.mean(axis=1)
+            n_win = min(len(m_sig), int(0.45 * sr))
+            if n_win >= 512:
+                f0_yin = librosa.yin(m_sig[:n_win], fmin=55.0, fmax=1200.0, sr=sr)
+                f0_yin = f0_yin[np.isfinite(f0_yin) & (f0_yin > 55.0)]
+                if len(f0_yin) >= 3:
+                    yin_midi = 69.0 + 12.0 * float(np.log2(float(np.median(f0_yin)) / 440.0))
+                    if abs(float(midi_root) - yin_midi) > 2.2:
+                        os.remove(out_path)
+                        return None
+        except Exception:
+            pass
+        try:
+            from stem_timbre_audit import audit_wav_naturalness
+            need_st = str(role or "").lower() in ("chords", "pad", "arp", "counter", "keys", "piano", "guitar", "pluck", "strings")
+            ta = audit_wav_naturalness(out_path, role=role, require_stereo=need_st, source_name=os.path.basename(out_path))
+            if (not ta.get("passed")) or (need_st and "stereo_collapsed" in (ta.get("issues") or [])):
+                os.remove(out_path)
+                return None
+        except Exception:
+            pass
     return {
         "filepath": out_path,
         "role": role,
@@ -103,14 +133,15 @@ def _save_and_verify(
 
 
 def extract_sfz_notes(out_dir: str, sr: int = 44100) -> list[dict[str, Any]]:
-    """Extrait des one-shots individuels propres depuis les banques SFZ locales."""
+    """Extrait des one-shots acoustiques multi-paliers depuis les banques SFZ headroom-piano.
+    (Évite `_jRhodes-stereo-looped.sfz`, trop pauvre/orgue années 80 à 3 harmoniques.)"""
     from sfz_render import python_sfz_available, render_track_sfz_python
 
     specs = [
         ("piano", "headroom_piano", os.path.join(ROOT, "soundbanks/sfz/headroom-piano/Headroom Piano Clean.sfz"),
-         (48, 53, 60, 67, 72), 1.5, "chords"),
-        ("piano", "jrhodes", os.path.join(ROOT, "soundbanks/sfz/jRhodes3c/jRhodes3c-looped-flac-sfz/_jRhodes-stereo-looped.sfz"),
-         (48, 55, 60, 67, 72), 1.8, "chords"),
+         (48, 52, 55, 57, 60, 64, 67, 72), 1.6, "chords"),
+        ("piano", "intimate_piano", os.path.join(ROOT, "soundbanks/sfz/headroom-piano/Intimate Piano.sfz"),
+         (48, 53, 57, 60, 64, 67), 1.6, "chords"),
     ]
     extracted: list[dict[str, Any]] = []
     for sub, prefix, sfz_path, midis, dur_beats, role in specs:
@@ -138,8 +169,10 @@ def extract_sfz_notes(out_dir: str, sr: int = 44100) -> list[dict[str, Any]]:
                 y = y[nz[0]:min(len(y), nz[-1] + int(0.05 * y_sr))]
                 y = _fade_edges(y, y_sr, fade_in_ms=2.0, fade_out_ms=120.0)
                 meta = _save_and_verify(y, y_sr, dst, role=role, require_chromatic=True, seed=m)
-                if meta:
+                if meta and abs(int(meta.get("midi_root") or -999) - m) <= 1:
                     extracted.append(meta)
+                elif meta and os.path.isfile(dst):
+                    os.remove(dst)
     return extracted
 
 
@@ -164,25 +197,30 @@ def extract_loop_note_slices(
         elif y.shape[1] > 2:
             y = y[:, :2]
         mono = y.mean(axis=1)
-        onsets = librosa.onset.onset_detect(y=mono, sr=sr, units="samples", backtrack=True, delta=0.05)
+        onsets = librosa.onset.onset_detect(y=mono, sr=sr, units="samples", backtrack=True, delta=0.075)
         if len(onsets) == 0:
             onsets = np.array([0])
         bounds = list(onsets) + [len(mono)]
         stem = os.path.splitext(os.path.basename(fp))[0]
         stem_clean = "".join(c if c.isalnum() else "_" for c in stem).strip("_")[:36]
-        kept = 0
+        # Privilégier les notes tenues les plus longues (0.5..1.8 s) plutôt que les premiers micro-chops
+        candidates: list[tuple[int, int, int]] = []
         for i in range(len(bounds) - 1):
-            if kept >= max_per_file:
-                break
             s0 = int(bounds[i])
             s1 = min(int(bounds[i + 1]) - int(0.015 * sr), s0 + int(max_dur_s * sr))
-            if (s1 - s0) < int(min_dur_s * sr):
-                continue
+            if (s1 - s0) >= int(min_dur_s * sr):
+                candidates.append((s1 - s0, i, s0))
+        candidates.sort(key=lambda t: (-t[0], t[1]))
+        kept = 0
+        for dur_samp, i, s0 in candidates:
+            if kept >= max_per_file:
+                break
+            s1 = s0 + dur_samp
             seg = y[s0:s1].copy()
             if lpf_hz and lpf_hz < sr * 0.45:
                 sos = butter(2, float(lpf_hz) / (0.5 * sr), btype="low", output="sos")
                 seg = sosfiltfilt(sos, seg, axis=0)
-            seg = _fade_edges(seg, sr, fade_in_ms=3.0, fade_out_ms=90.0)
+            seg = _fade_edges(seg, sr, fade_in_ms=3.0, fade_out_ms=110.0)
             dst = os.path.join(out_subdir, f"{stem_clean}_slice{i + 1}.wav")
             meta = _save_and_verify(seg, sr, dst, role=role, require_chromatic=True, seed=100 + i)
             if meta:
@@ -221,12 +259,11 @@ def extract_pad_segments(src_paths: list[str], out_subdir: str) -> list[dict[str
                 extracted.append(meta)
                 break
 
-    # 2) Créer aussi des pads atmosphériques organiques à partir de notes tenues jRhodes + Headroom Piano
-    #    (attaque lente 240 ms + LPF 2.4 kHz + micro-IR console/bois -> zéro son 80s !)
+    # 2) Créer aussi des pads atmosphériques organiques depuis Headroom Intimate Piano uniquement
+    #    (attaque lente 260 ms + LPF 2.4 kHz + micro-IR console/bois -> zéro orgue 80s jRhodes !)
     from sfz_render import python_sfz_available, render_track_sfz_python
     pad_sources = [
-        ("jrhodes_warm_pad", os.path.join(ROOT, "soundbanks/sfz/jRhodes3c/jRhodes3c-looped-flac-sfz/_jRhodes-stereo-looped.sfz"), (48, 60)),
-        ("headroom_felt_pad", os.path.join(ROOT, "soundbanks/sfz/headroom-piano/Intimate Piano.sfz"), (48, 60)),
+        ("headroom_felt_pad", os.path.join(ROOT, "soundbanks/sfz/headroom-piano/Intimate Piano.sfz"), (48, 55, 60)),
     ]
     for prefix, sfz_p, midis in pad_sources:
         if not python_sfz_available(sfz_p):
@@ -244,8 +281,10 @@ def extract_pad_segments(src_paths: list[str], out_subdir: str) -> list[dict[str
             seg = _fade_edges(seg, sr, fade_in_ms=260.0, fade_out_ms=520.0)
             dst = os.path.join(out_subdir, f"{prefix}_{_midi_label(m)}.wav")
             meta = _save_and_verify(seg, sr, dst, role="pad", require_chromatic=True, seed=400 + m)
-            if meta:
+            if meta and abs(int(meta.get("midi_root") or -999) - m) <= 1:
                 extracted.append(meta)
+            elif meta and os.path.isfile(dst):
+                os.remove(dst)
     return extracted
 
 
@@ -289,15 +328,18 @@ def run_extraction(out_dir: str) -> dict[str, Any]:
     guitar_notes = extract_loop_note_slices(
         glob.glob(os.path.join(ROOT, "samples", "guitar", "*.wav")),
         os.path.join(out_dir, "guitar"),
-        role="lead",
+        role="pluck",
         min_dur_s=0.22,
-        max_per_file=4,
+        max_dur_s=1.80,
+        max_per_file=5,
     )
     piano_notes = extract_loop_note_slices(
-        glob.glob(os.path.join(ROOT, "samples", "piano", "*.wav")),
+        sorted(p for p in glob.glob(os.path.join(ROOT, "samples", "piano", "*.wav")) if "chord" not in os.path.basename(p).lower()),
         os.path.join(out_dir, "piano"),
         role="chords",
-        max_per_file=3,
+        min_dur_s=0.40,
+        max_dur_s=1.80,
+        max_per_file=4,
     )
     pad_notes = extract_pad_segments(
         glob.glob(os.path.join(ROOT, "samples", "synth", "*.wav"))

@@ -97,10 +97,45 @@ class TestPythonSfzAndStemPlayback(unittest.TestCase):
             bus="music",
             role="chords",
             is_rendered_stem=True,
-            sample_path="/tmp/fake_stem.wav",
+            sample_file="/tmp/fake_stem.wav",
             root_note=60,
         )
         self.assertTrue(ch.is_rendered_stem)
+
+
+class TestAnti80sAndStereoAudit(unittest.TestCase):
+    def test_timbre_polish_preserves_stereo_imaging(self):
+        import timbre_polish as tp
+
+        rng = np.random.default_rng(11)
+        n = 48000
+        base = np.sin(2 * np.pi * 220.0 * np.arange(n) / 48000.0) * 0.3
+        side = rng.normal(0.0, 0.15, size=n)
+        stereo = np.column_stack([base + side, base - side])
+        pol = tp.polish_stem(stereo, 48000, role="chords", seed=42, ir_dir=tempfile.mkdtemp())
+        out = pol["audio"]
+        corr = float(np.sum(out[:, 0] * out[:, 1]) / (np.sqrt(np.sum(out[:, 0] ** 2) * np.sum(out[:, 1] ** 2)) + 1e-12))
+        self.assertLess(corr, 0.85, f"timbre_polish écrasé en mono corr={corr}")
+
+    def test_stem_timbre_audit_catches_flat_80s_organ_and_varispeed_blip(self):
+        import stem_timbre_audit as sta
+
+        sr = 44100
+        t = np.arange(int(1.2 * sr), dtype=np.float64) / sr
+        # Signal type orgue 80s : attaque molle 50ms, 3 harmoniques pures, déclin quasi plat
+        env = np.minimum(1.0, t / 0.05) * np.exp(-0.25 * t)
+        organ = (0.5 * np.sin(2 * np.pi * 392.0 * t) + 0.08 * np.sin(2 * np.pi * 784.0 * t) + 0.07 * np.sin(2 * np.pi * 1176.0 * t)) * env
+        res_org = sta.audit_wav_naturalness(np.column_stack([organ, organ]), sr, role="arp", require_stereo=True)
+        self.assertFalse(res_org["passed"], res_org)
+        self.assertIn("flat_80s_organ_timbre", res_org["issues"])
+        self.assertIn("stereo_collapsed", res_org["issues"])
+
+        # Signal type blip varispeed +12st : bref 0.35s + 3e harmonique forte
+        tb = np.arange(int(0.40 * sr), dtype=np.float64) / sr
+        blip = (0.4 * np.sin(2 * np.pi * 350.0 * tb) + 0.34 * np.sin(2 * np.pi * 1050.0 * tb)) * np.exp(-9.0 * tb)
+        res_blip = sta.audit_wav_naturalness(np.column_stack([blip, blip]), sr, role="lead", require_stereo=False)
+        self.assertFalse(res_blip["passed"], res_blip)
+        self.assertIn("varispeed_short_blip", res_blip["issues"])
 
 
 class TestExtractionMixAndIndexFixes(unittest.TestCase):

@@ -532,6 +532,7 @@ def _apply_auto_gain_staging(
             meas_for_plan,
             mix_profile=str(meta.get("mix_profile", "trap_rap")),
             has_drums=bool(meta.get("has_drums", True)),
+            max_delta_db=16.0,
         )
 
     report_tracks: list[dict[str, Any]] = []
@@ -577,6 +578,13 @@ def _apply_auto_gain_staging(
                     insert_vol_overrides[ch.mixer] = insert_vol
                 delta_db = round(delta_db + trim_db, 2)
                 status = "OVERRIDE_APPLIED"
+        if ov_entry and ov_entry.get("pan") is not None:
+            role_pan = normalize_role_for_gain_staging(f"{ch.name} {ch.role or ''} {ch.track_key}")
+            if role_pan not in ("kick", "bass_sub", "snare_clap", "lead", "vocals"):
+                try:
+                    ch.pan = round(float(clamp(float(ov_entry["pan"]), -0.85, 0.85)), 3)
+                except Exception:
+                    pass
 
         report_tracks.append({
             "name": ch.name,
@@ -1637,6 +1645,11 @@ def _sampler_param_changes(idx: int, ch: Any, samples_dir: str, manifest_data: d
         (f"channel/{idx}/Declick", ch.declick),
         (f"channel/{idx}/Remove DC", ch.remove_dc),
     ]
+    rl_samp = f"{getattr(ch, 'name', '')} {getattr(ch, 'role', '')} {getattr(ch, 'track_key', '')}".lower()
+    is_drum_or_bass = any(t in rl_samp for t in ("kick", "snare", "clap", "hat", "perc", "rim", "bass", "808", "sub"))
+    if not getattr(ch, "is_rendered_stem", False) and not is_drum_or_bass:
+        # Rubber Band (mode 7) préserve attaques et durée sur samples mélodiques/arp/pad
+        param_changes.append((f"channel/{idx}/Time mode", 7))
     eff_cutoff = sampler_effective_cutoff_hz(ch)
     if eff_cutoff is not None:
         param_changes.extend([
@@ -1996,7 +2009,7 @@ def _default_channels_for_plan(
                     spec.one_shot = 0
                     spec.voices = 6
                     spec.attack = 0.005
-                    spec.release = 0.22
+                    spec.release = 0.30
                 # Chaîne douce systématique sur pistes tonales sample (§5) si aucun LPF spécifié
                 # v4.3 (D3) : LPF lus dans le SSOT `sample_guard_invariants.sampler_lpf_hz`
                 # (plancher harmonie 6.5 kHz) — plus de constante 6.0 kHz codée en dur.
