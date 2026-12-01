@@ -1,0 +1,50 @@
+{
+  "base_midi": 60,
+  "zones": [
+    [
+      49,
+      54
+    ],
+    [
+      55,
+      60
+    ],
+    [
+      61,
+      65
+    ]
+  ],
+  "src_mtime": 1796157098.8054702,
+  "entries": [
+    {
+      "wav_path": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/intimate_piano_C4_r60_49_65/intimate_piano_C4_zone1_midi52.wav",
+      "zone": [
+        49,
+        54
+      ],
+      "base_midi": 52,
+      "shift_from_source_st": -8.0,
+      "tuning_ct": 0.1
+    },
+    {
+      "wav_path": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/intimate_piano_C4_r60_49_65/intimate_piano_C4_zone2_midi58.wav",
+      "zone": [
+        55,
+        60
+      ],
+      "base_midi": 58,
+      "shift_from_source_st": -2.0,
+      "tuning_ct": 0.2
+    },
+    {
+      "wav_path": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/intimate_piano_C4_r60_49_65/intimate_piano_C4_zone3_midi63.wav",
+      "zone": [
+        61,
+        65
+      ],
+      "base_midi": 63,
+      "shift_from_source_st": 3.0,
+      "tuning_ct": -0.5
+    }
+  ]
+}

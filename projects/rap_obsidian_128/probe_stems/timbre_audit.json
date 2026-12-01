@@ -1,0 +1,126 @@
+{
+  "passed": true,
+  "n_stems": 10,
+  "n_issues": 0,
+  "blocking_tracks": [],
+  "stems": {
+    "chords": {
+      "passed": true,
+      "naturalness_score": 1.0,
+      "issues": [],
+      "metrics": {
+        "role": "chords",
+        "eff_dur_s": 14.8937,
+        "attack_ms": 2054.13,
+        "decay_drop_db": 3.15,
+        "n_rich_partials": 12,
+        "centroid_hz": 414.0,
+        "hi_2k_ratio": 0.0003,
+        "odd3_over_f0_db": -13.53,
+        "lr_corr": 0.6058
+      }
+    },
+    "pad": {
+      "passed": true,
+      "naturalness_score": 1.0,
+      "issues": [],
+      "metrics": {
+        "role": "pad",
+        "eff_dur_s": 5.8686,
+        "attack_ms": 3963.38,
+        "decay_drop_db": -0.42,
+        "n_rich_partials": 12,
+        "centroid_hz": 292.0,
+        "hi_2k_ratio": 0.0,
+        "odd3_over_f0_db": -5.87,
+        "lr_corr": 0.5227
+      }
+    },
+    "arp": {
+      "passed": true,
+      "naturalness_score": 1.0,
+      "issues": [],
+      "metrics": {
+        "role": "arp",
+        "eff_dur_s": 5.4392,
+        "attack_ms": 1905.74,
+        "decay_drop_db": 6.87,
+        "n_rich_partials": 4,
+        "centroid_hz": 282.6,
+        "hi_2k_ratio": 0.0,
+        "odd3_over_f0_db": -5.02,
+        "lr_corr": 0.5926
+      }
+    },
+    "bass": {
+      "passed": true,
+      "naturalness_score": 1.0,
+      "issues": [],
+      "metrics": {
+        "role": "bass",
+        "skipped": true
+      }
+    },
+    "lead": {
+      "passed": true,
+      "naturalness_score": 1.0,
+      "issues": [],
+      "metrics": {
+        "role": "lead",
+        "eff_dur_s": 14.6695,
+        "attack_ms": 11261.61,
+        "decay_drop_db": 6.82,
+        "n_rich_partials": 7,
+        "centroid_hz": 422.8,
+        "hi_2k_ratio": 0.0119,
+        "odd3_over_f0_db": -15.89,
+        "lr_corr": 0.0582
+      }
+    },
+    "kick": {
+      "passed": true,
+      "naturalness_score": 1.0,
+      "issues": [],
+      "metrics": {
+        "role": "drums",
+        "skipped": true
+      }
+    },
+    "snare": {
+      "passed": true,
+      "naturalness_score": 1.0,
+      "issues": [],
+      "metrics": {
+        "role": "drums",
+        "skipped": true
+      }
+    },
+    "hihat": {
+      "passed": true,
+      "naturalness_score": 1.0,
+      "issues": [],
+      "metrics": {
+        "role": "drums",
+        "skipped": true
+      }
+    },
+    "openhat": {
+      "passed": true,
+      "naturalness_score": 1.0,
+      "issues": [],
+      "metrics": {
+        "role": "openhat",
+        "skipped": true
+      }
+    },
+    "perc": {
+      "passed": true,
+      "naturalness_score": 1.0,
+      "issues": [],
+      "metrics": {
+        "role": "drums",
+        "skipped": true
+      }
+    }
+  }
+}

@@ -1009,7 +1009,7 @@ def enforce_blueprint_sample_fit(
                 elif rf.get("needs_multizone"):
                     tr["multizone"] = True
 
-        if pitches and tr.get("root_note") is not None:
+        if pitches and tr.get("root_note") is not None and not tr.get("multizone"):
             try:
                 from phase9_timbre import repitch_violations
                 rv = repitch_violations(pitches, tr.get("root_note"))

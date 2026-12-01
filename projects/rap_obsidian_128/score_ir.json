@@ -8473,7 +8473,7 @@
     "arp": {
       "role": "lead",
       "monophonic": true,
-      "timbre_class": "gl.pluck",
+      "timbre_class": "gl.sampler",
       "inharmonicity": 0.0,
       "notes": [
         {

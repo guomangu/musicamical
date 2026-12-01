@@ -3,7 +3,7 @@
     {
       "color": 8029846,
       "flCurves": true,
-      "id": 138,
+      "id": 160,
       "index": 1031,
       "name": "Prosody LPF chords",
       "owner": 3,
@@ -397,7 +397,7 @@
     {
       "color": 8029846,
       "flCurves": true,
-      "id": 140,
+      "id": 162,
       "index": 1031,
       "name": "Prosody LPF pad",
       "owner": 4,
@@ -791,7 +791,7 @@
     {
       "color": 8029846,
       "flCurves": true,
-      "id": 142,
+      "id": 164,
       "index": 2031,
       "name": "Riser Cutoff",
       "owner": 24,
@@ -855,7 +855,7 @@
     {
       "color": 8029846,
       "flCurves": true,
-      "id": 144,
+      "id": 166,
       "index": 0,
       "name": "Riser Volume",
       "owner": 24,
@@ -889,7 +889,7 @@
     {
       "color": 8029846,
       "flCurves": true,
-      "id": 146,
+      "id": 168,
       "index": 0,
       "name": "Macro Arc Mixer 19",
       "owner": 22,
@@ -984,7 +984,7 @@
   "channels": [
     {
       "color": 5935064,
-      "gain": 0.67250001430511475,
+      "gain": 1.0512000322341919,
       "id": 42,
       "mixerTrack": 3,
       "muted": false,
@@ -1062,7 +1062,7 @@
     },
     {
       "color": 14186330,
-      "gain": 0.67250001430511475,
+      "gain": 1.1499999761581421,
       "id": 43,
       "mixerTrack": 4,
       "muted": false,
@@ -1140,7 +1140,7 @@
     },
     {
       "color": 7257962,
-      "gain": 0.67250001430511475,
+      "gain": 1.1499999761581421,
       "id": 44,
       "mixerTrack": 4,
       "muted": false,
@@ -1218,32 +1218,242 @@
     },
     {
       "color": 13214780,
-      "gain": 0.56590002775192261,
+      "gain": 1.1499999761581421,
       "id": 45,
       "mixerTrack": 5,
       "muted": false,
-      "name": "Arp",
-      "pan": -0.2199999988079071,
+      "name": "Arp Z1",
+      "pan": 0,
       "pitch": 0,
       "plugin": {
+        "data": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/intimate_piano_C4_r60_49_65/intimate_piano_C4_zone1_midi52.wav",
         "params": [
-          3,
-          0.55000001192092896,
-          0.41999998688697815,
-          0.18000000715255737,
-          0.5,
+          52,
+          0,
+          0.0060000000521540642,
+          10,
+          1,
           0.15999999642372131,
+          0,
+          0,
+          0,
+          0,
           0.80000001192092896,
           1,
-          1
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          2,
+          7,
+          0,
+          1,
+          0,
+          0,
+          1,
+          9000,
+          0.079999998211860657,
+          0,
+          0.0010000000474974513,
+          0.30000001192092896,
+          0,
+          0.30000001192092896,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          1,
+          6,
+          0.0010000000474974513,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1041.25,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
         ],
-        "type": "gl.pluck"
+        "type": "gl.sampler"
       }
     },
     {
       "color": 10841304,
-      "gain": 0.8968999981880188,
+      "gain": 1.1499999761581421,
       "id": 46,
+      "mixerTrack": 5,
+      "muted": false,
+      "name": "Arp Z2",
+      "pan": 0,
+      "pitch": 0,
+      "plugin": {
+        "data": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/intimate_piano_C4_r60_49_65/intimate_piano_C4_zone2_midi58.wav",
+        "params": [
+          58,
+          0,
+          0.0060000000521540642,
+          10,
+          1,
+          0.15999999642372131,
+          0,
+          0,
+          0,
+          0,
+          0.80000001192092896,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          2,
+          7,
+          0,
+          1,
+          0,
+          0,
+          1,
+          9000,
+          0.079999998211860657,
+          0,
+          0.0010000000474974513,
+          0.30000001192092896,
+          0,
+          0.30000001192092896,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          1,
+          6,
+          0.0010000000474974513,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1041.25,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "type": "gl.sampler"
+      }
+    },
+    {
+      "color": 5224624,
+      "gain": 1.1499999761581421,
+      "id": 47,
+      "mixerTrack": 5,
+      "muted": false,
+      "name": "Arp Z3",
+      "pan": 0,
+      "pitch": 0,
+      "plugin": {
+        "data": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/intimate_piano_C4_r60_49_65/intimate_piano_C4_zone3_midi63.wav",
+        "params": [
+          63,
+          0,
+          0.0060000000521540642,
+          10,
+          1,
+          0.15999999642372131,
+          0,
+          0,
+          0,
+          0,
+          0.80000001192092896,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          2,
+          7,
+          0,
+          1,
+          0,
+          0,
+          1,
+          9000,
+          0.079999998211860657,
+          0,
+          0.0010000000474974513,
+          0.30000001192092896,
+          0,
+          0.30000001192092896,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          1,
+          6,
+          0.0010000000474974513,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1041.25,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "type": "gl.sampler"
+      }
+    },
+    {
+      "color": 14178959,
+      "gain": 0.39710000157356262,
+      "id": 48,
       "mixerTrack": 6,
       "muted": false,
       "name": "Bass",
@@ -1319,9 +1529,9 @@
       }
     },
     {
-      "color": 5224624,
-      "gain": 0.94999998807907104,
-      "id": 47,
+      "color": 9412789,
+      "gain": 0.92280000448226929,
+      "id": 49,
       "mixerTrack": 7,
       "muted": false,
       "name": "Kick",
@@ -1397,9 +1607,9 @@
       }
     },
     {
-      "color": 14178959,
-      "gain": 0.87139999866485596,
-      "id": 48,
+      "color": 5935064,
+      "gain": 0.50099998712539673,
+      "id": 50,
       "mixerTrack": 8,
       "muted": false,
       "name": "Snare",
@@ -1475,13 +1685,13 @@
       }
     },
     {
-      "color": 9412789,
-      "gain": 0.53420001268386841,
-      "id": 49,
+      "color": 14186330,
+      "gain": 0.61739999055862427,
+      "id": 51,
       "mixerTrack": 9,
       "muted": false,
       "name": "HiHat",
-      "pan": 0.2199999988079071,
+      "pan": 0,
       "pitch": 0,
       "plugin": {
         "data": "/home/gamo/Bureau/musicamical/samples/hat/hh_batwing_clean.wav",
@@ -1553,13 +1763,13 @@
       }
     },
     {
-      "color": 5935064,
-      "gain": 0.53420001268386841,
-      "id": 50,
+      "color": 7257962,
+      "gain": 1.1353000402450562,
+      "id": 52,
       "mixerTrack": 10,
       "muted": false,
       "name": "Perc",
-      "pan": -0.18000000715255737,
+      "pan": 0,
       "pitch": 0,
       "plugin": {
         "data": "/home/gamo/Bureau/musicamical/samples/oneshots/perc/perc_wood_plugg.wav",
@@ -1631,9 +1841,9 @@
       }
     },
     {
-      "color": 14186330,
-      "gain": 0.8968999981880188,
-      "id": 51,
+      "color": 13214780,
+      "gain": 0.84450000524520874,
+      "id": 53,
       "mixerTrack": 11,
       "muted": false,
       "name": "Lead",
@@ -1709,13 +1919,13 @@
       }
     },
     {
-      "color": 7257962,
-      "gain": 0.53420001268386841,
-      "id": 52,
+      "color": 10841304,
+      "gain": 0.64730000495910645,
+      "id": 54,
       "mixerTrack": 12,
       "muted": false,
       "name": "OpenHat",
-      "pan": 0.30000001192092896,
+      "pan": 0,
       "pitch": 0,
       "plugin": {
         "data": "/home/gamo/Bureau/musicamical/samples/open_hat/MZ Open Hat [Suge].wav",
@@ -1962,7 +2172,7 @@
           "mix": 1,
           "plugin": {
             "params": [
-              3.7999999523162842,
+              5.5,
               -1.6000000238418579,
               0.085500001907348633,
               0.004999999888241291,
@@ -2274,7 +2484,7 @@
       "solo": false,
       "stereoSep": 0,
       "swapLR": false,
-      "volume": 0.80000001192092896
+      "volume": 1.0052000284194946
     },
     {
       "color": 5264990,
@@ -2524,7 +2734,7 @@
       "solo": false,
       "stereoSep": 0,
       "swapLR": false,
-      "volume": 0.80000001192092896
+      "volume": 1.25
     },
     {
       "color": 5264990,
@@ -2563,7 +2773,7 @@
               0.7070000171661377,
               0,
               3,
-              5000,
+              6500,
               0,
               1,
               0,
@@ -2687,7 +2897,7 @@
       "solo": false,
       "stereoSep": 0,
       "swapLR": false,
-      "volume": 0.80000001192092896
+      "volume": 1.25
     },
     {
       "color": 5264990,
@@ -2838,7 +3048,7 @@
       "solo": false,
       "stereoSep": 0,
       "swapLR": false,
-      "volume": 0.80000001192092896
+      "volume": 1
     },
     {
       "color": 5264990,
@@ -3092,7 +3302,7 @@
       "solo": false,
       "stereoSep": 0,
       "swapLR": false,
-      "volume": 0.80000001192092896
+      "volume": 1
     },
     {
       "color": 5264990,
@@ -3247,7 +3457,7 @@
       "solo": false,
       "stereoSep": 0,
       "swapLR": false,
-      "volume": 0.80000001192092896
+      "volume": 1
     },
     {
       "color": 5264990,
@@ -3398,7 +3608,7 @@
       "solo": false,
       "stereoSep": 0,
       "swapLR": false,
-      "volume": 0.80000001192092896
+      "volume": 1
     },
     {
       "color": 5264990,
@@ -3549,7 +3759,7 @@
       "solo": false,
       "stereoSep": 0,
       "swapLR": false,
-      "volume": 0.80000001192092896
+      "volume": 1
     },
     {
       "color": 5264990,
@@ -3712,7 +3922,7 @@
       "solo": false,
       "stereoSep": 0,
       "swapLR": false,
-      "volume": 0.80000001192092896
+      "volume": 1
     },
     {
       "color": 5264990,
@@ -3863,7 +4073,7 @@
       "solo": false,
       "stereoSep": 0,
       "swapLR": false,
-      "volume": 0.80000001192092896
+      "volume": 1
     },
     {
       "color": 5264990,
@@ -4467,13 +4677,13 @@
           "plugin": {
             "params": [
               1,
-              34,
+              30,
               0,
               0.7070000171661377,
               0,
               6,
-              160,
-              -5.8299999237060547,
+              136.25840759277344,
+              0,
               1,
               0,
               6,
@@ -4520,7 +4730,7 @@
               1,
               0.61224365234375,
               3,
-              0.13629999756813049,
+              0.38775634765625,
               3,
               0.38775634765625,
               3,
@@ -4588,7 +4798,7 @@
       "solo": false,
       "stereoSep": 0,
       "swapLR": false,
-      "volume": 0.63099998235702515
+      "volume": 0.84140002727508545
     },
     {
       "color": 5264990,
@@ -4615,8 +4825,8 @@
               0.7070000171661377,
               0,
               6,
-              136.25840759277344,
-              0,
+              280,
+              -1.5,
               1,
               0,
               6,
@@ -4663,7 +4873,7 @@
               1,
               0.61224365234375,
               3,
-              0.38775634765625,
+              0.44999998807907104,
               3,
               0.38775634765625,
               3,
@@ -4781,7 +4991,7 @@
             "params": [
               6,
               8000,
-              -3.5999999046325684,
+              -4,
               0.7070000171661377,
               0,
               6,
@@ -6385,7 +6595,7 @@
     }
   ],
   "modLinks": [],
-  "nextId": 148,
+  "nextId": 170,
   "patterns": [
     {
       "bars": 64,
@@ -6408,7 +6618,7 @@
     {
       "bars": 4,
       "color": 13214780,
-      "id": 53,
+      "id": 55,
       "name": "Pad Z1 - intro",
       "notes": {
         "43": [
@@ -6474,7 +6684,7 @@
     {
       "bars": 4,
       "color": 10841304,
-      "id": 54,
+      "id": 56,
       "name": "Pad Z2 - intro",
       "notes": {
         "44": [
@@ -6528,10 +6738,10 @@
     {
       "bars": 64,
       "color": 5224624,
-      "id": 55,
+      "id": 57,
       "name": "Lead - Full Stem",
       "notes": {
-        "51": [
+        "53": [
           {
             "length": 24576,
             "pitch": 60,
@@ -6546,8 +6756,8 @@
     {
       "bars": 16,
       "color": 14178959,
-      "id": 56,
-      "name": "Arp - verse",
+      "id": 58,
+      "name": "Arp Z1 - verse",
       "notes": {
         "45": [
           {
@@ -6564,66 +6774,6 @@
           },
           {
             "length": 96,
-            "pitch": 57,
-            "start": 240,
-            "velocity": 37
-          },
-          {
-            "length": 96,
-            "pitch": 58,
-            "start": 384,
-            "velocity": 45
-          },
-          {
-            "length": 48,
-            "pitch": 62,
-            "start": 528,
-            "velocity": 35
-          },
-          {
-            "length": 96,
-            "pitch": 65,
-            "start": 624,
-            "velocity": 54
-          },
-          {
-            "length": 96,
-            "pitch": 55,
-            "start": 768,
-            "velocity": 48
-          },
-          {
-            "length": 48,
-            "pitch": 58,
-            "start": 912,
-            "velocity": 36
-          },
-          {
-            "length": 96,
-            "pitch": 62,
-            "start": 1008,
-            "velocity": 41
-          },
-          {
-            "length": 96,
-            "pitch": 57,
-            "start": 1152,
-            "velocity": 51
-          },
-          {
-            "length": 48,
-            "pitch": 60,
-            "start": 1296,
-            "velocity": 36
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 1392,
-            "velocity": 36
-          },
-          {
-            "length": 96,
             "pitch": 50,
             "start": 1536,
             "velocity": 46
@@ -6633,66 +6783,6 @@
             "pitch": 53,
             "start": 1680,
             "velocity": 40
-          },
-          {
-            "length": 96,
-            "pitch": 57,
-            "start": 1776,
-            "velocity": 36
-          },
-          {
-            "length": 96,
-            "pitch": 58,
-            "start": 1920,
-            "velocity": 48
-          },
-          {
-            "length": 48,
-            "pitch": 62,
-            "start": 2064,
-            "velocity": 39
-          },
-          {
-            "length": 96,
-            "pitch": 65,
-            "start": 2160,
-            "velocity": 49
-          },
-          {
-            "length": 96,
-            "pitch": 55,
-            "start": 2304,
-            "velocity": 50
-          },
-          {
-            "length": 48,
-            "pitch": 58,
-            "start": 2448,
-            "velocity": 35
-          },
-          {
-            "length": 96,
-            "pitch": 62,
-            "start": 2544,
-            "velocity": 39
-          },
-          {
-            "length": 96,
-            "pitch": 57,
-            "start": 2688,
-            "velocity": 47
-          },
-          {
-            "length": 48,
-            "pitch": 60,
-            "start": 2832,
-            "velocity": 42
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 2928,
-            "velocity": 37
           },
           {
             "length": 96,
@@ -6708,6 +6798,102 @@
           },
           {
             "length": 96,
+            "pitch": 50,
+            "start": 4608,
+            "velocity": 49
+          },
+          {
+            "length": 48,
+            "pitch": 53,
+            "start": 4752,
+            "velocity": 35
+          }
+        ]
+      },
+      "steps": {},
+      "stepsPerBar": 16
+    },
+    {
+      "bars": 16,
+      "color": 9412789,
+      "id": 59,
+      "name": "Arp Z2 - verse",
+      "notes": {
+        "46": [
+          {
+            "length": 96,
+            "pitch": 57,
+            "start": 240,
+            "velocity": 37
+          },
+          {
+            "length": 96,
+            "pitch": 58,
+            "start": 384,
+            "velocity": 45
+          },
+          {
+            "length": 96,
+            "pitch": 55,
+            "start": 768,
+            "velocity": 48
+          },
+          {
+            "length": 48,
+            "pitch": 58,
+            "start": 912,
+            "velocity": 36
+          },
+          {
+            "length": 96,
+            "pitch": 57,
+            "start": 1152,
+            "velocity": 51
+          },
+          {
+            "length": 48,
+            "pitch": 60,
+            "start": 1296,
+            "velocity": 36
+          },
+          {
+            "length": 96,
+            "pitch": 57,
+            "start": 1776,
+            "velocity": 36
+          },
+          {
+            "length": 96,
+            "pitch": 58,
+            "start": 1920,
+            "velocity": 48
+          },
+          {
+            "length": 96,
+            "pitch": 55,
+            "start": 2304,
+            "velocity": 50
+          },
+          {
+            "length": 48,
+            "pitch": 58,
+            "start": 2448,
+            "velocity": 35
+          },
+          {
+            "length": 96,
+            "pitch": 57,
+            "start": 2688,
+            "velocity": 47
+          },
+          {
+            "length": 48,
+            "pitch": 60,
+            "start": 2832,
+            "velocity": 42
+          },
+          {
+            "length": 96,
             "pitch": 57,
             "start": 3312,
             "velocity": 40
@@ -6717,18 +6903,6 @@
             "pitch": 58,
             "start": 3456,
             "velocity": 48
-          },
-          {
-            "length": 48,
-            "pitch": 62,
-            "start": 3600,
-            "velocity": 39
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 3696,
-            "velocity": 42
           },
           {
             "length": 96,
@@ -6744,12 +6918,6 @@
           },
           {
             "length": 96,
-            "pitch": 62,
-            "start": 4080,
-            "velocity": 36
-          },
-          {
-            "length": 96,
             "pitch": 57,
             "start": 4224,
             "velocity": 47
@@ -6762,24 +6930,6 @@
           },
           {
             "length": 96,
-            "pitch": 64,
-            "start": 4464,
-            "velocity": 35
-          },
-          {
-            "length": 96,
-            "pitch": 50,
-            "start": 4608,
-            "velocity": 49
-          },
-          {
-            "length": 48,
-            "pitch": 53,
-            "start": 4752,
-            "velocity": 35
-          },
-          {
-            "length": 96,
             "pitch": 57,
             "start": 4848,
             "velocity": 42
@@ -6789,18 +6939,6 @@
             "pitch": 58,
             "start": 4992,
             "velocity": 48
-          },
-          {
-            "length": 48,
-            "pitch": 62,
-            "start": 5136,
-            "velocity": 39
-          },
-          {
-            "length": 96,
-            "pitch": 65,
-            "start": 5232,
-            "velocity": 53
           },
           {
             "length": 96,
@@ -6816,12 +6954,6 @@
           },
           {
             "length": 96,
-            "pitch": 62,
-            "start": 5616,
-            "velocity": 42
-          },
-          {
-            "length": 96,
             "pitch": 57,
             "start": 5760,
             "velocity": 44
@@ -6830,6 +6962,108 @@
             "length": 48,
             "pitch": 60,
             "start": 5904,
+            "velocity": 42
+          }
+        ]
+      },
+      "steps": {},
+      "stepsPerBar": 16
+    },
+    {
+      "bars": 16,
+      "color": 5935064,
+      "id": 60,
+      "name": "Arp Z3 - verse",
+      "notes": {
+        "47": [
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 528,
+            "velocity": 35
+          },
+          {
+            "length": 96,
+            "pitch": 65,
+            "start": 624,
+            "velocity": 54
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 1008,
+            "velocity": 41
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 1392,
+            "velocity": 36
+          },
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 2064,
+            "velocity": 39
+          },
+          {
+            "length": 96,
+            "pitch": 65,
+            "start": 2160,
+            "velocity": 49
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 2544,
+            "velocity": 39
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 2928,
+            "velocity": 37
+          },
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 3600,
+            "velocity": 39
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 3696,
+            "velocity": 42
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 4080,
+            "velocity": 36
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 4464,
+            "velocity": 35
+          },
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 5136,
+            "velocity": 39
+          },
+          {
+            "length": 96,
+            "pitch": 65,
+            "start": 5232,
+            "velocity": 53
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 5616,
             "velocity": 42
           },
           {
@@ -6845,11 +7079,11 @@
     },
     {
       "bars": 16,
-      "color": 9412789,
-      "id": 57,
+      "color": 14186330,
+      "id": 61,
       "name": "Bass - verse",
       "notes": {
-        "46": [
+        "48": [
           {
             "length": 238,
             "pitch": 38,
@@ -7121,11 +7355,11 @@
     },
     {
       "bars": 16,
-      "color": 5935064,
-      "id": 58,
+      "color": 7257962,
+      "id": 62,
       "name": "Kick - verse",
       "notes": {
-        "47": [
+        "49": [
           {
             "length": 24,
             "pitch": 36,
@@ -7421,11 +7655,11 @@
     },
     {
       "bars": 16,
-      "color": 14186330,
-      "id": 59,
+      "color": 13214780,
+      "id": 63,
       "name": "Snare - verse",
       "notes": {
-        "48": [
+        "50": [
           {
             "length": 96,
             "pitch": 38,
@@ -7577,11 +7811,11 @@
     },
     {
       "bars": 16,
-      "color": 7257962,
-      "id": 60,
+      "color": 10841304,
+      "id": 64,
       "name": "HiHat - verse",
       "notes": {
-        "49": [
+        "51": [
           {
             "length": 48,
             "pitch": 42,
@@ -8513,11 +8747,11 @@
     },
     {
       "bars": 16,
-      "color": 13214780,
-      "id": 61,
+      "color": 5224624,
+      "id": 65,
       "name": "Perc - verse",
       "notes": {
-        "50": [
+        "52": [
           {
             "length": 48,
             "pitch": 37,
@@ -8609,8 +8843,8 @@
     },
     {
       "bars": 8,
-      "color": 10841304,
-      "id": 62,
+      "color": 14178959,
+      "id": 66,
       "name": "Pad Z1 - chorus",
       "notes": {
         "43": [
@@ -8729,8 +8963,8 @@
     },
     {
       "bars": 8,
-      "color": 5224624,
-      "id": 63,
+      "color": 9412789,
+      "id": 67,
       "name": "Pad Z2 - chorus",
       "notes": {
         "44": [
@@ -8825,9 +9059,9 @@
     },
     {
       "bars": 8,
-      "color": 14178959,
-      "id": 64,
-      "name": "Arp - chorus",
+      "color": 5935064,
+      "id": 68,
+      "name": "Arp Z1 - chorus",
       "notes": {
         "45": [
           {
@@ -8844,6 +9078,30 @@
           },
           {
             "length": 96,
+            "pitch": 50,
+            "start": 1536,
+            "velocity": 50
+          },
+          {
+            "length": 48,
+            "pitch": 53,
+            "start": 1656,
+            "velocity": 40
+          }
+        ]
+      },
+      "steps": {},
+      "stepsPerBar": 16
+    },
+    {
+      "bars": 8,
+      "color": 14186330,
+      "id": 69,
+      "name": "Arp Z2 - chorus",
+      "notes": {
+        "46": [
+          {
+            "length": 96,
             "pitch": 57,
             "start": 240,
             "velocity": 41
@@ -8853,18 +9111,6 @@
             "pitch": 58,
             "start": 384,
             "velocity": 50
-          },
-          {
-            "length": 48,
-            "pitch": 62,
-            "start": 528,
-            "velocity": 39
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 624,
-            "velocity": 38
           },
           {
             "length": 96,
@@ -8880,12 +9126,6 @@
           },
           {
             "length": 96,
-            "pitch": 62,
-            "start": 1008,
-            "velocity": 37
-          },
-          {
-            "length": 96,
             "pitch": 57,
             "start": 1152,
             "velocity": 48
@@ -8895,24 +9135,6 @@
             "pitch": 60,
             "start": 1296,
             "velocity": 41
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 1392,
-            "velocity": 35
-          },
-          {
-            "length": 96,
-            "pitch": 50,
-            "start": 1536,
-            "velocity": 50
-          },
-          {
-            "length": 48,
-            "pitch": 53,
-            "start": 1656,
-            "velocity": 40
           },
           {
             "length": 94,
@@ -8931,18 +9153,6 @@
             "pitch": 58,
             "start": 1896,
             "velocity": 29
-          },
-          {
-            "length": 48,
-            "pitch": 62,
-            "start": 2064,
-            "velocity": 42
-          },
-          {
-            "length": 96,
-            "pitch": 65,
-            "start": 2136,
-            "velocity": 52
           },
           {
             "length": 94,
@@ -8964,12 +9174,6 @@
           },
           {
             "length": 96,
-            "pitch": 62,
-            "start": 2544,
-            "velocity": 41
-          },
-          {
-            "length": 96,
             "pitch": 57,
             "start": 2664,
             "velocity": 47
@@ -8979,6 +9183,60 @@
             "pitch": 60,
             "start": 2832,
             "velocity": 33
+          }
+        ]
+      },
+      "steps": {},
+      "stepsPerBar": 16
+    },
+    {
+      "bars": 8,
+      "color": 7257962,
+      "id": 70,
+      "name": "Arp Z3 - chorus",
+      "notes": {
+        "47": [
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 528,
+            "velocity": 39
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 624,
+            "velocity": 38
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 1008,
+            "velocity": 37
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 1392,
+            "velocity": 35
+          },
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 2064,
+            "velocity": 42
+          },
+          {
+            "length": 96,
+            "pitch": 65,
+            "start": 2136,
+            "velocity": 52
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 2544,
+            "velocity": 41
           },
           {
             "length": 22,
@@ -8999,11 +9257,11 @@
     },
     {
       "bars": 8,
-      "color": 9412789,
-      "id": 65,
+      "color": 13214780,
+      "id": 71,
       "name": "Bass - chorus",
       "notes": {
-        "46": [
+        "48": [
           {
             "length": 238,
             "pitch": 38,
@@ -9143,11 +9401,11 @@
     },
     {
       "bars": 8,
-      "color": 5935064,
-      "id": 66,
+      "color": 10841304,
+      "id": 72,
       "name": "Kick - chorus",
       "notes": {
-        "47": [
+        "49": [
           {
             "length": 24,
             "pitch": 36,
@@ -9299,11 +9557,11 @@
     },
     {
       "bars": 8,
-      "color": 14186330,
-      "id": 67,
+      "color": 5224624,
+      "id": 73,
       "name": "Snare - chorus",
       "notes": {
-        "48": [
+        "50": [
           {
             "length": 96,
             "pitch": 38,
@@ -9359,11 +9617,11 @@
     },
     {
       "bars": 8,
-      "color": 7257962,
-      "id": 68,
+      "color": 14178959,
+      "id": 74,
       "name": "HiHat - chorus",
       "notes": {
-        "49": [
+        "51": [
           {
             "length": 48,
             "pitch": 42,
@@ -9839,11 +10097,11 @@
     },
     {
       "bars": 8,
-      "color": 13214780,
-      "id": 69,
+      "color": 9412789,
+      "id": 75,
       "name": "Perc - chorus",
       "notes": {
-        "50": [
+        "52": [
           {
             "length": 48,
             "pitch": 37,
@@ -9887,11 +10145,11 @@
     },
     {
       "bars": 8,
-      "color": 10841304,
-      "id": 70,
+      "color": 5935064,
+      "id": 76,
       "name": "OpenHat - chorus",
       "notes": {
-        "52": [
+        "54": [
           {
             "length": 48,
             "pitch": 46,
@@ -9941,9 +10199,9 @@
     },
     {
       "bars": 16,
-      "color": 5224624,
-      "id": 71,
-      "name": "Arp - verse",
+      "color": 14186330,
+      "id": 77,
+      "name": "Arp Z1 - verse",
       "notes": {
         "45": [
           {
@@ -9960,66 +10218,6 @@
           },
           {
             "length": 96,
-            "pitch": 57,
-            "start": 240,
-            "velocity": 38
-          },
-          {
-            "length": 96,
-            "pitch": 58,
-            "start": 384,
-            "velocity": 51
-          },
-          {
-            "length": 48,
-            "pitch": 62,
-            "start": 528,
-            "velocity": 37
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 624,
-            "velocity": 40
-          },
-          {
-            "length": 96,
-            "pitch": 55,
-            "start": 768,
-            "velocity": 50
-          },
-          {
-            "length": 48,
-            "pitch": 58,
-            "start": 912,
-            "velocity": 38
-          },
-          {
-            "length": 96,
-            "pitch": 62,
-            "start": 1008,
-            "velocity": 42
-          },
-          {
-            "length": 96,
-            "pitch": 57,
-            "start": 1152,
-            "velocity": 51
-          },
-          {
-            "length": 48,
-            "pitch": 60,
-            "start": 1296,
-            "velocity": 36
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 1392,
-            "velocity": 38
-          },
-          {
-            "length": 96,
             "pitch": 50,
             "start": 1536,
             "velocity": 44
@@ -10029,66 +10227,6 @@
             "pitch": 53,
             "start": 1680,
             "velocity": 38
-          },
-          {
-            "length": 96,
-            "pitch": 57,
-            "start": 1776,
-            "velocity": 35
-          },
-          {
-            "length": 96,
-            "pitch": 58,
-            "start": 1920,
-            "velocity": 44
-          },
-          {
-            "length": 48,
-            "pitch": 62,
-            "start": 2064,
-            "velocity": 37
-          },
-          {
-            "length": 96,
-            "pitch": 65,
-            "start": 2160,
-            "velocity": 47
-          },
-          {
-            "length": 96,
-            "pitch": 55,
-            "start": 2304,
-            "velocity": 44
-          },
-          {
-            "length": 48,
-            "pitch": 58,
-            "start": 2448,
-            "velocity": 40
-          },
-          {
-            "length": 96,
-            "pitch": 62,
-            "start": 2544,
-            "velocity": 41
-          },
-          {
-            "length": 96,
-            "pitch": 57,
-            "start": 2688,
-            "velocity": 48
-          },
-          {
-            "length": 48,
-            "pitch": 60,
-            "start": 2832,
-            "velocity": 39
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 2928,
-            "velocity": 35
           },
           {
             "length": 96,
@@ -10104,6 +10242,102 @@
           },
           {
             "length": 96,
+            "pitch": 50,
+            "start": 4608,
+            "velocity": 45
+          },
+          {
+            "length": 48,
+            "pitch": 53,
+            "start": 4752,
+            "velocity": 42
+          }
+        ]
+      },
+      "steps": {},
+      "stepsPerBar": 16
+    },
+    {
+      "bars": 16,
+      "color": 7257962,
+      "id": 78,
+      "name": "Arp Z2 - verse",
+      "notes": {
+        "46": [
+          {
+            "length": 96,
+            "pitch": 57,
+            "start": 240,
+            "velocity": 38
+          },
+          {
+            "length": 96,
+            "pitch": 58,
+            "start": 384,
+            "velocity": 51
+          },
+          {
+            "length": 96,
+            "pitch": 55,
+            "start": 768,
+            "velocity": 50
+          },
+          {
+            "length": 48,
+            "pitch": 58,
+            "start": 912,
+            "velocity": 38
+          },
+          {
+            "length": 96,
+            "pitch": 57,
+            "start": 1152,
+            "velocity": 51
+          },
+          {
+            "length": 48,
+            "pitch": 60,
+            "start": 1296,
+            "velocity": 36
+          },
+          {
+            "length": 96,
+            "pitch": 57,
+            "start": 1776,
+            "velocity": 35
+          },
+          {
+            "length": 96,
+            "pitch": 58,
+            "start": 1920,
+            "velocity": 44
+          },
+          {
+            "length": 96,
+            "pitch": 55,
+            "start": 2304,
+            "velocity": 44
+          },
+          {
+            "length": 48,
+            "pitch": 58,
+            "start": 2448,
+            "velocity": 40
+          },
+          {
+            "length": 96,
+            "pitch": 57,
+            "start": 2688,
+            "velocity": 48
+          },
+          {
+            "length": 48,
+            "pitch": 60,
+            "start": 2832,
+            "velocity": 39
+          },
+          {
+            "length": 96,
             "pitch": 57,
             "start": 3312,
             "velocity": 40
@@ -10115,18 +10349,6 @@
             "velocity": 45
           },
           {
-            "length": 48,
-            "pitch": 62,
-            "start": 3600,
-            "velocity": 38
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 3696,
-            "velocity": 36
-          },
-          {
             "length": 96,
             "pitch": 55,
             "start": 3840,
@@ -10136,12 +10358,6 @@
             "length": 48,
             "pitch": 58,
             "start": 3984,
-            "velocity": 41
-          },
-          {
-            "length": 96,
-            "pitch": 62,
-            "start": 4080,
             "velocity": 41
           },
           {
@@ -10158,24 +10374,6 @@
           },
           {
             "length": 96,
-            "pitch": 64,
-            "start": 4464,
-            "velocity": 35
-          },
-          {
-            "length": 96,
-            "pitch": 50,
-            "start": 4608,
-            "velocity": 45
-          },
-          {
-            "length": 48,
-            "pitch": 53,
-            "start": 4752,
-            "velocity": 42
-          },
-          {
-            "length": 96,
             "pitch": 57,
             "start": 4848,
             "velocity": 39
@@ -10185,18 +10383,6 @@
             "pitch": 58,
             "start": 4992,
             "velocity": 44
-          },
-          {
-            "length": 48,
-            "pitch": 62,
-            "start": 5136,
-            "velocity": 36
-          },
-          {
-            "length": 96,
-            "pitch": 65,
-            "start": 5232,
-            "velocity": 46
           },
           {
             "length": 96,
@@ -10212,12 +10398,6 @@
           },
           {
             "length": 96,
-            "pitch": 62,
-            "start": 5616,
-            "velocity": 37
-          },
-          {
-            "length": 96,
             "pitch": 57,
             "start": 5760,
             "velocity": 47
@@ -10227,6 +10407,108 @@
             "pitch": 60,
             "start": 5904,
             "velocity": 36
+          }
+        ]
+      },
+      "steps": {},
+      "stepsPerBar": 16
+    },
+    {
+      "bars": 16,
+      "color": 13214780,
+      "id": 79,
+      "name": "Arp Z3 - verse",
+      "notes": {
+        "47": [
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 528,
+            "velocity": 37
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 624,
+            "velocity": 40
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 1008,
+            "velocity": 42
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 1392,
+            "velocity": 38
+          },
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 2064,
+            "velocity": 37
+          },
+          {
+            "length": 96,
+            "pitch": 65,
+            "start": 2160,
+            "velocity": 47
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 2544,
+            "velocity": 41
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 2928,
+            "velocity": 35
+          },
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 3600,
+            "velocity": 38
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 3696,
+            "velocity": 36
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 4080,
+            "velocity": 41
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 4464,
+            "velocity": 35
+          },
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 5136,
+            "velocity": 36
+          },
+          {
+            "length": 96,
+            "pitch": 65,
+            "start": 5232,
+            "velocity": 46
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 5616,
+            "velocity": 37
           },
           {
             "length": 96,
@@ -10241,11 +10523,11 @@
     },
     {
       "bars": 16,
-      "color": 14178959,
-      "id": 72,
+      "color": 10841304,
+      "id": 80,
       "name": "Bass - verse",
       "notes": {
-        "46": [
+        "48": [
           {
             "length": 238,
             "pitch": 38,
@@ -10511,11 +10793,11 @@
     },
     {
       "bars": 16,
-      "color": 9412789,
-      "id": 73,
+      "color": 5224624,
+      "id": 81,
       "name": "Kick - verse",
       "notes": {
-        "47": [
+        "49": [
           {
             "length": 24,
             "pitch": 36,
@@ -10811,11 +11093,11 @@
     },
     {
       "bars": 16,
-      "color": 5935064,
-      "id": 74,
+      "color": 14178959,
+      "id": 82,
       "name": "Snare - verse",
       "notes": {
-        "48": [
+        "50": [
           {
             "length": 96,
             "pitch": 38,
@@ -10919,11 +11201,11 @@
     },
     {
       "bars": 16,
-      "color": 14186330,
-      "id": 75,
+      "color": 9412789,
+      "id": 83,
       "name": "HiHat - verse",
       "notes": {
-        "49": [
+        "51": [
           {
             "length": 48,
             "pitch": 42,
@@ -11909,11 +12191,11 @@
     },
     {
       "bars": 16,
-      "color": 7257962,
-      "id": 76,
+      "color": 5935064,
+      "id": 84,
       "name": "Perc - verse",
       "notes": {
-        "50": [
+        "52": [
           {
             "length": 48,
             "pitch": 37,
@@ -12017,8 +12299,8 @@
     },
     {
       "bars": 4,
-      "color": 13214780,
-      "id": 77,
+      "color": 14186330,
+      "id": 85,
       "name": "Pad Z1 - bridge",
       "notes": {
         "43": [
@@ -12083,8 +12365,8 @@
     },
     {
       "bars": 4,
-      "color": 10841304,
-      "id": 78,
+      "color": 7257962,
+      "id": 86,
       "name": "Pad Z2 - bridge",
       "notes": {
         "44": [
@@ -12131,29 +12413,11 @@
     },
     {
       "bars": 4,
-      "color": 5224624,
-      "id": 79,
-      "name": "Arp - bridge",
+      "color": 13214780,
+      "id": 87,
+      "name": "Arp Z1 - bridge",
       "notes": {
         "45": [
-          {
-            "length": 96,
-            "pitch": 58,
-            "start": 0,
-            "velocity": 52
-          },
-          {
-            "length": 48,
-            "pitch": 62,
-            "start": 144,
-            "velocity": 40
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 240,
-            "velocity": 41
-          },
           {
             "length": 96,
             "pitch": 49,
@@ -12168,12 +12432,6 @@
           },
           {
             "length": 96,
-            "pitch": 55,
-            "start": 624,
-            "velocity": 42
-          },
-          {
-            "length": 96,
             "pitch": 50,
             "start": 768,
             "velocity": 49
@@ -12183,6 +12441,30 @@
             "pitch": 53,
             "start": 912,
             "velocity": 36
+          }
+        ]
+      },
+      "steps": {},
+      "stepsPerBar": 16
+    },
+    {
+      "bars": 4,
+      "color": 10841304,
+      "id": 88,
+      "name": "Arp Z2 - bridge",
+      "notes": {
+        "46": [
+          {
+            "length": 96,
+            "pitch": 58,
+            "start": 0,
+            "velocity": 52
+          },
+          {
+            "length": 96,
+            "pitch": 55,
+            "start": 624,
+            "velocity": 42
           },
           {
             "length": 96,
@@ -12201,6 +12483,30 @@
             "pitch": 60,
             "start": 1296,
             "velocity": 36
+          }
+        ]
+      },
+      "steps": {},
+      "stepsPerBar": 16
+    },
+    {
+      "bars": 4,
+      "color": 5224624,
+      "id": 89,
+      "name": "Arp Z3 - bridge",
+      "notes": {
+        "47": [
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 144,
+            "velocity": 40
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 240,
+            "velocity": 41
           },
           {
             "length": 96,
@@ -12216,10 +12522,10 @@
     {
       "bars": 4,
       "color": 14178959,
-      "id": 80,
+      "id": 90,
       "name": "Snare - bridge",
       "notes": {
-        "48": [
+        "50": [
           {
             "length": 96,
             "pitch": 38,
@@ -12252,10 +12558,10 @@
     {
       "bars": 4,
       "color": 9412789,
-      "id": 81,
+      "id": 91,
       "name": "HiHat - bridge",
       "notes": {
-        "49": [
+        "51": [
           {
             "length": 48,
             "pitch": 42,
@@ -12498,10 +12804,10 @@
     {
       "bars": 4,
       "color": 5935064,
-      "id": 82,
+      "id": 92,
       "name": "Perc - bridge",
       "notes": {
-        "50": [
+        "52": [
           {
             "length": 48,
             "pitch": 37,
@@ -12534,7 +12840,7 @@
     {
       "bars": 12,
       "color": 14186330,
-      "id": 83,
+      "id": 93,
       "name": "Pad Z1 - chorus",
       "notes": {
         "43": [
@@ -12708,7 +13014,7 @@
     {
       "bars": 12,
       "color": 7257962,
-      "id": 84,
+      "id": 94,
       "name": "Pad Z2 - chorus",
       "notes": {
         "44": [
@@ -12846,8 +13152,8 @@
     {
       "bars": 12,
       "color": 13214780,
-      "id": 85,
-      "name": "Arp - chorus",
+      "id": 95,
+      "name": "Arp Z1 - chorus",
       "notes": {
         "45": [
           {
@@ -12864,6 +13170,48 @@
           },
           {
             "length": 96,
+            "pitch": 50,
+            "start": 1536,
+            "velocity": 48
+          },
+          {
+            "length": 48,
+            "pitch": 53,
+            "start": 1680,
+            "velocity": 38
+          },
+          {
+            "length": 94,
+            "pitch": 50,
+            "start": 3072,
+            "velocity": 44
+          },
+          {
+            "length": 22,
+            "pitch": 52,
+            "start": 3168,
+            "velocity": 30
+          },
+          {
+            "length": 48,
+            "pitch": 53,
+            "start": 3192,
+            "velocity": 27
+          }
+        ]
+      },
+      "steps": {},
+      "stepsPerBar": 16
+    },
+    {
+      "bars": 12,
+      "color": 10841304,
+      "id": 96,
+      "name": "Arp Z2 - chorus",
+      "notes": {
+        "46": [
+          {
+            "length": 96,
             "pitch": 57,
             "start": 240,
             "velocity": 37
@@ -12872,18 +13220,6 @@
             "length": 96,
             "pitch": 58,
             "start": 384,
-            "velocity": 49
-          },
-          {
-            "length": 48,
-            "pitch": 62,
-            "start": 528,
-            "velocity": 36
-          },
-          {
-            "length": 96,
-            "pitch": 65,
-            "start": 624,
             "velocity": 49
           },
           {
@@ -12900,12 +13236,6 @@
           },
           {
             "length": 96,
-            "pitch": 62,
-            "start": 1008,
-            "velocity": 37
-          },
-          {
-            "length": 96,
             "pitch": 57,
             "start": 1152,
             "velocity": 50
@@ -12915,24 +13245,6 @@
             "pitch": 60,
             "start": 1296,
             "velocity": 42
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 1392,
-            "velocity": 36
-          },
-          {
-            "length": 96,
-            "pitch": 50,
-            "start": 1536,
-            "velocity": 48
-          },
-          {
-            "length": 48,
-            "pitch": 53,
-            "start": 1680,
-            "velocity": 38
           },
           {
             "length": 96,
@@ -12947,18 +13259,6 @@
             "velocity": 47
           },
           {
-            "length": 48,
-            "pitch": 62,
-            "start": 2064,
-            "velocity": 36
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 2160,
-            "velocity": 35
-          },
-          {
             "length": 96,
             "pitch": 55,
             "start": 2304,
@@ -12969,12 +13269,6 @@
             "pitch": 58,
             "start": 2424,
             "velocity": 44
-          },
-          {
-            "length": 94,
-            "pitch": 62,
-            "start": 2544,
-            "velocity": 34
           },
           {
             "length": 22,
@@ -12996,30 +13290,6 @@
           },
           {
             "length": 96,
-            "pitch": 64,
-            "start": 2904,
-            "velocity": 46
-          },
-          {
-            "length": 94,
-            "pitch": 50,
-            "start": 3072,
-            "velocity": 44
-          },
-          {
-            "length": 22,
-            "pitch": 52,
-            "start": 3168,
-            "velocity": 30
-          },
-          {
-            "length": 48,
-            "pitch": 53,
-            "start": 3192,
-            "velocity": 27
-          },
-          {
-            "length": 96,
             "pitch": 57,
             "start": 3312,
             "velocity": 46
@@ -13029,12 +13299,6 @@
             "pitch": 58,
             "start": 3432,
             "velocity": 50
-          },
-          {
-            "length": 48,
-            "pitch": 62,
-            "start": 3600,
-            "velocity": 30
           },
           {
             "length": 22,
@@ -13055,27 +13319,93 @@
             "velocity": 43
           },
           {
-            "length": 96,
-            "pitch": 62,
-            "start": 4056,
-            "velocity": 44
-          },
-          {
             "length": 94,
             "pitch": 57,
             "start": 4224,
             "velocity": 38
           },
           {
-            "length": 22,
-            "pitch": 61,
-            "start": 4320,
-            "velocity": 26
-          },
-          {
             "length": 48,
             "pitch": 60,
             "start": 4344,
+            "velocity": 26
+          }
+        ]
+      },
+      "steps": {},
+      "stepsPerBar": 16
+    },
+    {
+      "bars": 12,
+      "color": 5224624,
+      "id": 97,
+      "name": "Arp Z3 - chorus",
+      "notes": {
+        "47": [
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 528,
+            "velocity": 36
+          },
+          {
+            "length": 96,
+            "pitch": 65,
+            "start": 624,
+            "velocity": 49
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 1008,
+            "velocity": 37
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 1392,
+            "velocity": 36
+          },
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 2064,
+            "velocity": 36
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 2160,
+            "velocity": 35
+          },
+          {
+            "length": 94,
+            "pitch": 62,
+            "start": 2544,
+            "velocity": 34
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 2904,
+            "velocity": 46
+          },
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 3600,
+            "velocity": 30
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 4056,
+            "velocity": 44
+          },
+          {
+            "length": 22,
+            "pitch": 61,
+            "start": 4320,
             "velocity": 26
           },
           {
@@ -13091,11 +13421,11 @@
     },
     {
       "bars": 12,
-      "color": 10841304,
-      "id": 86,
+      "color": 14178959,
+      "id": 98,
       "name": "Bass - chorus",
       "notes": {
-        "46": [
+        "48": [
           {
             "length": 238,
             "pitch": 38,
@@ -13295,11 +13625,11 @@
     },
     {
       "bars": 12,
-      "color": 5224624,
-      "id": 87,
+      "color": 9412789,
+      "id": 99,
       "name": "Kick - chorus",
       "notes": {
-        "47": [
+        "49": [
           {
             "length": 24,
             "pitch": 36,
@@ -13523,11 +13853,11 @@
     },
     {
       "bars": 12,
-      "color": 14178959,
-      "id": 88,
+      "color": 5935064,
+      "id": 100,
       "name": "Snare - chorus",
       "notes": {
-        "48": [
+        "50": [
           {
             "length": 96,
             "pitch": 38,
@@ -13607,11 +13937,11 @@
     },
     {
       "bars": 12,
-      "color": 9412789,
-      "id": 89,
+      "color": 14186330,
+      "id": 101,
       "name": "HiHat - chorus",
       "notes": {
-        "49": [
+        "51": [
           {
             "length": 48,
             "pitch": 42,
@@ -14345,11 +14675,11 @@
     },
     {
       "bars": 12,
-      "color": 5935064,
-      "id": 90,
+      "color": 7257962,
+      "id": 102,
       "name": "Perc - chorus",
       "notes": {
-        "50": [
+        "52": [
           {
             "length": 48,
             "pitch": 37,
@@ -14411,11 +14741,11 @@
     },
     {
       "bars": 12,
-      "color": 14186330,
-      "id": 91,
+      "color": 13214780,
+      "id": 103,
       "name": "OpenHat - chorus",
       "notes": {
-        "52": [
+        "54": [
           {
             "length": 48,
             "pitch": 46,
@@ -14471,8 +14801,8 @@
     },
     {
       "bars": 4,
-      "color": 7257962,
-      "id": 92,
+      "color": 10841304,
+      "id": 104,
       "name": "Pad Z1 - outro",
       "notes": {
         "43": [
@@ -14537,8 +14867,8 @@
     },
     {
       "bars": 4,
-      "color": 13214780,
-      "id": 93,
+      "color": 5224624,
+      "id": 105,
       "name": "Pad Z2 - outro",
       "notes": {
         "44": [
@@ -14591,11 +14921,11 @@
     },
     {
       "bars": 4,
-      "color": 10841304,
-      "id": 94,
-      "name": "Arp - outro",
+      "color": 14178959,
+      "id": 106,
+      "name": "Arp Z3 - outro",
       "notes": {
-        "45": [
+        "47": [
           {
             "length": 96,
             "pitch": 65,
@@ -14610,350 +14940,420 @@
   ],
   "playlist": [
     {
-      "id": 95,
+      "id": 107,
       "length": 24576,
       "pattern": 19,
       "start": 0,
       "track": 0
     },
     {
-      "id": 96,
+      "id": 108,
       "length": 1536,
-      "pattern": 53,
-      "start": 0,
-      "track": 1
-    },
-    {
-      "id": 97,
-      "length": 1536,
-      "pattern": 54,
-      "start": 0,
-      "track": 2
-    },
-    {
-      "id": 98,
-      "length": 24576,
       "pattern": 55,
       "start": 0,
-      "track": 9
-    },
-    {
-      "id": 99,
-      "length": 6144,
-      "pattern": 56,
-      "start": 1536,
-      "track": 3
-    },
-    {
-      "id": 100,
-      "length": 6144,
-      "pattern": 57,
-      "start": 1536,
-      "track": 4
-    },
-    {
-      "id": 101,
-      "length": 6144,
-      "pattern": 58,
-      "start": 1536,
-      "track": 5
-    },
-    {
-      "id": 102,
-      "length": 6144,
-      "pattern": 59,
-      "start": 1536,
-      "track": 6
-    },
-    {
-      "id": 103,
-      "length": 6144,
-      "pattern": 60,
-      "start": 1536,
-      "track": 7
-    },
-    {
-      "id": 104,
-      "length": 6144,
-      "pattern": 61,
-      "start": 1536,
-      "track": 8
-    },
-    {
-      "id": 105,
-      "length": 3072,
-      "pattern": 62,
-      "start": 7680,
       "track": 1
-    },
-    {
-      "id": 106,
-      "length": 3072,
-      "pattern": 63,
-      "start": 7680,
-      "track": 2
-    },
-    {
-      "id": 107,
-      "length": 3072,
-      "pattern": 64,
-      "start": 7680,
-      "track": 3
-    },
-    {
-      "id": 108,
-      "length": 3072,
-      "pattern": 65,
-      "start": 7680,
-      "track": 4
     },
     {
       "id": 109,
-      "length": 3072,
-      "pattern": 66,
-      "start": 7680,
-      "track": 5
+      "length": 1536,
+      "pattern": 56,
+      "start": 0,
+      "track": 2
     },
     {
       "id": 110,
-      "length": 3072,
-      "pattern": 67,
-      "start": 7680,
-      "track": 6
-    },
-    {
-      "id": 111,
-      "length": 3072,
-      "pattern": 68,
-      "start": 7680,
-      "track": 7
-    },
-    {
-      "id": 112,
-      "length": 3072,
-      "pattern": 69,
-      "start": 7680,
-      "track": 8
-    },
-    {
-      "id": 113,
-      "length": 3072,
-      "pattern": 70,
-      "start": 7680,
-      "track": 10
-    },
-    {
-      "id": 114,
-      "length": 6144,
-      "pattern": 71,
-      "start": 10752,
-      "track": 3
-    },
-    {
-      "id": 115,
-      "length": 6144,
-      "pattern": 72,
-      "start": 10752,
-      "track": 4
-    },
-    {
-      "id": 116,
-      "length": 6144,
-      "pattern": 73,
-      "start": 10752,
-      "track": 5
-    },
-    {
-      "id": 117,
-      "length": 6144,
-      "pattern": 74,
-      "start": 10752,
-      "track": 6
-    },
-    {
-      "id": 118,
-      "length": 6144,
-      "pattern": 75,
-      "start": 10752,
-      "track": 7
-    },
-    {
-      "id": 119,
-      "length": 6144,
-      "pattern": 76,
-      "start": 10752,
-      "track": 8
-    },
-    {
-      "id": 120,
-      "length": 1536,
-      "pattern": 77,
-      "start": 16896,
-      "track": 1
-    },
-    {
-      "id": 121,
-      "length": 1536,
-      "pattern": 78,
-      "start": 16896,
-      "track": 2
-    },
-    {
-      "id": 122,
-      "length": 1536,
-      "pattern": 79,
-      "start": 16896,
-      "track": 3
-    },
-    {
-      "id": 123,
-      "length": 1536,
-      "pattern": 80,
-      "start": 16896,
-      "track": 6
-    },
-    {
-      "id": 124,
-      "length": 1536,
-      "pattern": 81,
-      "start": 16896,
-      "track": 7
-    },
-    {
-      "id": 125,
-      "length": 1536,
-      "pattern": 82,
-      "start": 16896,
-      "track": 8
-    },
-    {
-      "id": 126,
-      "length": 4608,
-      "pattern": 83,
-      "start": 18432,
-      "track": 1
-    },
-    {
-      "id": 127,
-      "length": 4608,
-      "pattern": 84,
-      "start": 18432,
-      "track": 2
-    },
-    {
-      "id": 128,
-      "length": 4608,
-      "pattern": 85,
-      "start": 18432,
-      "track": 3
-    },
-    {
-      "id": 129,
-      "length": 4608,
-      "pattern": 86,
-      "start": 18432,
-      "track": 4
-    },
-    {
-      "id": 130,
-      "length": 4608,
-      "pattern": 87,
-      "start": 18432,
-      "track": 5
-    },
-    {
-      "id": 131,
-      "length": 4608,
-      "pattern": 88,
-      "start": 18432,
-      "track": 6
-    },
-    {
-      "id": 132,
-      "length": 4608,
-      "pattern": 89,
-      "start": 18432,
-      "track": 7
-    },
-    {
-      "id": 133,
-      "length": 4608,
-      "pattern": 90,
-      "start": 18432,
-      "track": 8
-    },
-    {
-      "id": 134,
-      "length": 4608,
-      "pattern": 91,
-      "start": 18432,
-      "track": 10
-    },
-    {
-      "id": 135,
-      "length": 1536,
-      "pattern": 92,
-      "start": 23040,
-      "track": 1
-    },
-    {
-      "id": 136,
-      "length": 1536,
-      "pattern": 93,
-      "start": 23040,
-      "track": 2
-    },
-    {
-      "id": 137,
-      "length": 1536,
-      "pattern": 94,
-      "start": 23040,
-      "track": 3
-    },
-    {
-      "id": 139,
-      "kind": "automation",
       "length": 24576,
-      "pattern": 0,
-      "source": 138,
+      "pattern": 57,
       "start": 0,
       "track": 11
     },
     {
-      "id": 141,
-      "kind": "automation",
-      "length": 24576,
-      "pattern": 0,
-      "source": 140,
-      "start": 0,
+      "id": 111,
+      "length": 6144,
+      "pattern": 58,
+      "start": 1536,
+      "track": 3
+    },
+    {
+      "id": 112,
+      "length": 6144,
+      "pattern": 59,
+      "start": 1536,
+      "track": 4
+    },
+    {
+      "id": 113,
+      "length": 6144,
+      "pattern": 60,
+      "start": 1536,
+      "track": 5
+    },
+    {
+      "id": 114,
+      "length": 6144,
+      "pattern": 61,
+      "start": 1536,
+      "track": 6
+    },
+    {
+      "id": 115,
+      "length": 6144,
+      "pattern": 62,
+      "start": 1536,
+      "track": 7
+    },
+    {
+      "id": 116,
+      "length": 6144,
+      "pattern": 63,
+      "start": 1536,
+      "track": 8
+    },
+    {
+      "id": 117,
+      "length": 6144,
+      "pattern": 64,
+      "start": 1536,
+      "track": 9
+    },
+    {
+      "id": 118,
+      "length": 6144,
+      "pattern": 65,
+      "start": 1536,
+      "track": 10
+    },
+    {
+      "id": 119,
+      "length": 3072,
+      "pattern": 66,
+      "start": 7680,
+      "track": 1
+    },
+    {
+      "id": 120,
+      "length": 3072,
+      "pattern": 67,
+      "start": 7680,
+      "track": 2
+    },
+    {
+      "id": 121,
+      "length": 3072,
+      "pattern": 68,
+      "start": 7680,
+      "track": 3
+    },
+    {
+      "id": 122,
+      "length": 3072,
+      "pattern": 69,
+      "start": 7680,
+      "track": 4
+    },
+    {
+      "id": 123,
+      "length": 3072,
+      "pattern": 70,
+      "start": 7680,
+      "track": 5
+    },
+    {
+      "id": 124,
+      "length": 3072,
+      "pattern": 71,
+      "start": 7680,
+      "track": 6
+    },
+    {
+      "id": 125,
+      "length": 3072,
+      "pattern": 72,
+      "start": 7680,
+      "track": 7
+    },
+    {
+      "id": 126,
+      "length": 3072,
+      "pattern": 73,
+      "start": 7680,
+      "track": 8
+    },
+    {
+      "id": 127,
+      "length": 3072,
+      "pattern": 74,
+      "start": 7680,
+      "track": 9
+    },
+    {
+      "id": 128,
+      "length": 3072,
+      "pattern": 75,
+      "start": 7680,
+      "track": 10
+    },
+    {
+      "id": 129,
+      "length": 3072,
+      "pattern": 76,
+      "start": 7680,
       "track": 12
     },
     {
+      "id": 130,
+      "length": 6144,
+      "pattern": 77,
+      "start": 10752,
+      "track": 3
+    },
+    {
+      "id": 131,
+      "length": 6144,
+      "pattern": 78,
+      "start": 10752,
+      "track": 4
+    },
+    {
+      "id": 132,
+      "length": 6144,
+      "pattern": 79,
+      "start": 10752,
+      "track": 5
+    },
+    {
+      "id": 133,
+      "length": 6144,
+      "pattern": 80,
+      "start": 10752,
+      "track": 6
+    },
+    {
+      "id": 134,
+      "length": 6144,
+      "pattern": 81,
+      "start": 10752,
+      "track": 7
+    },
+    {
+      "id": 135,
+      "length": 6144,
+      "pattern": 82,
+      "start": 10752,
+      "track": 8
+    },
+    {
+      "id": 136,
+      "length": 6144,
+      "pattern": 83,
+      "start": 10752,
+      "track": 9
+    },
+    {
+      "id": 137,
+      "length": 6144,
+      "pattern": 84,
+      "start": 10752,
+      "track": 10
+    },
+    {
+      "id": 138,
+      "length": 1536,
+      "pattern": 85,
+      "start": 16896,
+      "track": 1
+    },
+    {
+      "id": 139,
+      "length": 1536,
+      "pattern": 86,
+      "start": 16896,
+      "track": 2
+    },
+    {
+      "id": 140,
+      "length": 1536,
+      "pattern": 87,
+      "start": 16896,
+      "track": 3
+    },
+    {
+      "id": 141,
+      "length": 1536,
+      "pattern": 88,
+      "start": 16896,
+      "track": 4
+    },
+    {
+      "id": 142,
+      "length": 1536,
+      "pattern": 89,
+      "start": 16896,
+      "track": 5
+    },
+    {
       "id": 143,
-      "kind": "automation",
-      "length": 360,
-      "pattern": 0,
-      "source": 142,
-      "start": 7296,
-      "track": 13
+      "length": 1536,
+      "pattern": 90,
+      "start": 16896,
+      "track": 8
+    },
+    {
+      "id": 144,
+      "length": 1536,
+      "pattern": 91,
+      "start": 16896,
+      "track": 9
     },
     {
       "id": 145,
-      "kind": "automation",
-      "length": 384,
-      "pattern": 0,
-      "source": 144,
-      "start": 7296,
-      "track": 13
+      "length": 1536,
+      "pattern": 92,
+      "start": 16896,
+      "track": 10
+    },
+    {
+      "id": 146,
+      "length": 4608,
+      "pattern": 93,
+      "start": 18432,
+      "track": 1
     },
     {
       "id": 147,
+      "length": 4608,
+      "pattern": 94,
+      "start": 18432,
+      "track": 2
+    },
+    {
+      "id": 148,
+      "length": 4608,
+      "pattern": 95,
+      "start": 18432,
+      "track": 3
+    },
+    {
+      "id": 149,
+      "length": 4608,
+      "pattern": 96,
+      "start": 18432,
+      "track": 4
+    },
+    {
+      "id": 150,
+      "length": 4608,
+      "pattern": 97,
+      "start": 18432,
+      "track": 5
+    },
+    {
+      "id": 151,
+      "length": 4608,
+      "pattern": 98,
+      "start": 18432,
+      "track": 6
+    },
+    {
+      "id": 152,
+      "length": 4608,
+      "pattern": 99,
+      "start": 18432,
+      "track": 7
+    },
+    {
+      "id": 153,
+      "length": 4608,
+      "pattern": 100,
+      "start": 18432,
+      "track": 8
+    },
+    {
+      "id": 154,
+      "length": 4608,
+      "pattern": 101,
+      "start": 18432,
+      "track": 9
+    },
+    {
+      "id": 155,
+      "length": 4608,
+      "pattern": 102,
+      "start": 18432,
+      "track": 10
+    },
+    {
+      "id": 156,
+      "length": 4608,
+      "pattern": 103,
+      "start": 18432,
+      "track": 12
+    },
+    {
+      "id": 157,
+      "length": 1536,
+      "pattern": 104,
+      "start": 23040,
+      "track": 1
+    },
+    {
+      "id": 158,
+      "length": 1536,
+      "pattern": 105,
+      "start": 23040,
+      "track": 2
+    },
+    {
+      "id": 159,
+      "length": 1536,
+      "pattern": 106,
+      "start": 23040,
+      "track": 5
+    },
+    {
+      "id": 161,
       "kind": "automation",
       "length": 24576,
       "pattern": 0,
-      "source": 146,
+      "source": 160,
+      "start": 0,
+      "track": 13
+    },
+    {
+      "id": 163,
+      "kind": "automation",
+      "length": 24576,
+      "pattern": 0,
+      "source": 162,
       "start": 0,
       "track": 14
+    },
+    {
+      "id": 165,
+      "kind": "automation",
+      "length": 360,
+      "pattern": 0,
+      "source": 164,
+      "start": 7296,
+      "track": 15
+    },
+    {
+      "id": 167,
+      "kind": "automation",
+      "length": 384,
+      "pattern": 0,
+      "source": 166,
+      "start": 7296,
+      "track": 15
+    },
+    {
+      "id": 169,
+      "kind": "automation",
+      "length": 24576,
+      "pattern": 0,
+      "source": 168,
+      "start": 0,
+      "track": 16
     }
   ],
   "ppq": 96,
@@ -14981,7 +15381,17 @@
     {
       "color": 5264990,
       "muted": false,
-      "name": "Arp"
+      "name": "Arp Z1"
+    },
+    {
+      "color": 5264990,
+      "muted": false,
+      "name": "Arp Z2"
+    },
+    {
+      "color": 5264990,
+      "muted": false,
+      "name": "Arp Z3"
     },
     {
       "color": 5264990,
@@ -15047,16 +15457,6 @@
       "color": 5264990,
       "muted": false,
       "name": "Auto pad vel->cutoff"
-    },
-    {
-      "color": 5264990,
-      "muted": false,
-      "name": ""
-    },
-    {
-      "color": 5264990,
-      "muted": false,
-      "name": ""
     },
     {
       "color": 5264990,

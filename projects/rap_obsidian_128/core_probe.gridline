@@ -3,7 +3,7 @@
     {
       "color": 8029846,
       "flCurves": true,
-      "id": 78,
+      "id": 84,
       "index": 1031,
       "name": "Prosody LPF chords",
       "owner": 3,
@@ -109,7 +109,7 @@
     {
       "color": 8029846,
       "flCurves": true,
-      "id": 80,
+      "id": 86,
       "index": 1031,
       "name": "Prosody LPF pad",
       "owner": 4,
@@ -215,7 +215,7 @@
     {
       "color": 8029846,
       "flCurves": true,
-      "id": 82,
+      "id": 88,
       "index": 2031,
       "name": "Riser Cutoff",
       "owner": 24,
@@ -279,7 +279,7 @@
     {
       "color": 8029846,
       "flCurves": true,
-      "id": 84,
+      "id": 90,
       "index": 0,
       "name": "Riser Volume",
       "owner": 24,
@@ -313,7 +313,7 @@
     {
       "color": 8029846,
       "flCurves": true,
-      "id": 86,
+      "id": 92,
       "index": 0,
       "name": "Macro Arc Mixer 19",
       "owner": 22,
@@ -598,28 +598,238 @@
       "id": 45,
       "mixerTrack": 5,
       "muted": false,
-      "name": "Arp",
+      "name": "Arp Z1",
       "pan": -0.2199999988079071,
       "pitch": 0,
       "plugin": {
+        "data": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/intimate_piano_C4_r60_50_65/intimate_piano_C4_zone1_midi52.wav",
         "params": [
-          3,
-          0.55000001192092896,
-          0.41999998688697815,
-          0.18000000715255737,
-          0.5,
+          52,
+          0,
+          0.0060000000521540642,
+          10,
+          1,
           0.15999999642372131,
+          0,
+          0,
+          0,
+          0,
           0.80000001192092896,
           1,
-          1
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          2,
+          7,
+          0,
+          1,
+          0,
+          0,
+          1,
+          9000,
+          0.079999998211860657,
+          0,
+          0.0010000000474974513,
+          0.30000001192092896,
+          0,
+          0.30000001192092896,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          1,
+          6,
+          0.0010000000474974513,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1041.25,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
         ],
-        "type": "gl.pluck"
+        "type": "gl.sampler"
       }
     },
     {
       "color": 10841304,
-      "gain": 0.8968999981880188,
+      "gain": 0.56590002775192261,
       "id": 46,
+      "mixerTrack": 5,
+      "muted": false,
+      "name": "Arp Z2",
+      "pan": -0.2199999988079071,
+      "pitch": 0,
+      "plugin": {
+        "data": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/intimate_piano_C4_r60_50_65/intimate_piano_C4_zone2_midi58.wav",
+        "params": [
+          58,
+          0,
+          0.0060000000521540642,
+          10,
+          1,
+          0.15999999642372131,
+          0,
+          0,
+          0,
+          0,
+          0.80000001192092896,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          2,
+          7,
+          0,
+          1,
+          0,
+          0,
+          1,
+          9000,
+          0.079999998211860657,
+          0,
+          0.0010000000474974513,
+          0.30000001192092896,
+          0,
+          0.30000001192092896,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          1,
+          6,
+          0.0010000000474974513,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1041.25,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "type": "gl.sampler"
+      }
+    },
+    {
+      "color": 5224624,
+      "gain": 0.56590002775192261,
+      "id": 47,
+      "mixerTrack": 5,
+      "muted": false,
+      "name": "Arp Z3",
+      "pan": -0.2199999988079071,
+      "pitch": 0,
+      "plugin": {
+        "data": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/intimate_piano_C4_r60_50_65/intimate_piano_C4_zone3_midi63.wav",
+        "params": [
+          63,
+          0,
+          0.0060000000521540642,
+          10,
+          1,
+          0.15999999642372131,
+          0,
+          0,
+          0,
+          0,
+          0.80000001192092896,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          2,
+          7,
+          0,
+          1,
+          0,
+          0,
+          1,
+          9000,
+          0.079999998211860657,
+          0,
+          0.0010000000474974513,
+          0.30000001192092896,
+          0,
+          0.30000001192092896,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          1,
+          6,
+          0.0010000000474974513,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1041.25,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "type": "gl.sampler"
+      }
+    },
+    {
+      "color": 14178959,
+      "gain": 0.8968999981880188,
+      "id": 48,
       "mixerTrack": 6,
       "muted": false,
       "name": "Bass",
@@ -695,9 +905,9 @@
       }
     },
     {
-      "color": 5224624,
+      "color": 9412789,
       "gain": 0.8968999981880188,
-      "id": 47,
+      "id": 49,
       "mixerTrack": 7,
       "muted": false,
       "name": "Lead",
@@ -773,9 +983,9 @@
       }
     },
     {
-      "color": 14178959,
+      "color": 5935064,
       "gain": 0.94999998807907104,
-      "id": 48,
+      "id": 50,
       "mixerTrack": 8,
       "muted": false,
       "name": "Kick",
@@ -851,9 +1061,9 @@
       }
     },
     {
-      "color": 9412789,
+      "color": 14186330,
       "gain": 0.87139999866485596,
-      "id": 49,
+      "id": 51,
       "mixerTrack": 9,
       "muted": false,
       "name": "Snare",
@@ -929,9 +1139,9 @@
       }
     },
     {
-      "color": 5935064,
+      "color": 7257962,
       "gain": 0.53420001268386841,
-      "id": 50,
+      "id": 52,
       "mixerTrack": 10,
       "muted": false,
       "name": "HiHat",
@@ -1007,9 +1217,9 @@
       }
     },
     {
-      "color": 14186330,
+      "color": 13214780,
       "gain": 0.53420001268386841,
-      "id": 51,
+      "id": 53,
       "mixerTrack": 11,
       "muted": false,
       "name": "OpenHat",
@@ -1085,9 +1295,9 @@
       }
     },
     {
-      "color": 7257962,
+      "color": 10841304,
       "gain": 0.53420001268386841,
-      "id": 52,
+      "id": 54,
       "mixerTrack": 12,
       "muted": false,
       "name": "Perc",
@@ -1923,7 +2133,7 @@
               0.7070000171661377,
               0,
               3,
-              5000,
+              6500,
               0,
               1,
               0,
@@ -5654,7 +5864,7 @@
     }
   ],
   "modLinks": [],
-  "nextId": 88,
+  "nextId": 94,
   "patterns": [
     {
       "bars": 14,
@@ -5677,7 +5887,7 @@
     {
       "bars": 8,
       "color": 13214780,
-      "id": 53,
+      "id": 55,
       "name": "Pad Z1 - chorus",
       "notes": {
         "43": [
@@ -5797,7 +6007,7 @@
     {
       "bars": 8,
       "color": 10841304,
-      "id": 54,
+      "id": 56,
       "name": "Pad Z2 - chorus",
       "notes": {
         "44": [
@@ -5893,8 +6103,8 @@
     {
       "bars": 8,
       "color": 5224624,
-      "id": 55,
-      "name": "Arp - chorus",
+      "id": 57,
+      "name": "Arp Z1 - chorus",
       "notes": {
         "45": [
           {
@@ -5911,63 +6121,9 @@
           },
           {
             "length": 96,
-            "pitch": 57,
-            "start": 240,
-            "velocity": 41
-          },
-          {
-            "length": 96,
-            "pitch": 58,
-            "start": 384,
-            "velocity": 50
-          },
-          {
-            "length": 48,
-            "pitch": 62,
-            "start": 528,
-            "velocity": 39
-          },
-          {
-            "length": 96,
-            "pitch": 65,
-            "start": 624,
-            "velocity": 50
-          },
-          {
-            "length": 96,
             "pitch": 55,
             "start": 768,
             "velocity": 52
-          },
-          {
-            "length": 48,
-            "pitch": 58,
-            "start": 912,
-            "velocity": 35
-          },
-          {
-            "length": 96,
-            "pitch": 62,
-            "start": 1008,
-            "velocity": 37
-          },
-          {
-            "length": 96,
-            "pitch": 57,
-            "start": 1152,
-            "velocity": 48
-          },
-          {
-            "length": 48,
-            "pitch": 60,
-            "start": 1296,
-            "velocity": 41
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 1392,
-            "velocity": 35
           },
           {
             "length": 96,
@@ -5980,6 +6136,54 @@
             "pitch": 53,
             "start": 1656,
             "velocity": 40
+          },
+          {
+            "length": 94,
+            "pitch": 55,
+            "start": 2304,
+            "velocity": 40
+          }
+        ]
+      },
+      "steps": {},
+      "stepsPerBar": 16
+    },
+    {
+      "bars": 8,
+      "color": 14178959,
+      "id": 58,
+      "name": "Arp Z2 - chorus",
+      "notes": {
+        "46": [
+          {
+            "length": 96,
+            "pitch": 57,
+            "start": 240,
+            "velocity": 41
+          },
+          {
+            "length": 96,
+            "pitch": 58,
+            "start": 384,
+            "velocity": 50
+          },
+          {
+            "length": 48,
+            "pitch": 58,
+            "start": 912,
+            "velocity": 35
+          },
+          {
+            "length": 96,
+            "pitch": 57,
+            "start": 1152,
+            "velocity": 48
+          },
+          {
+            "length": 48,
+            "pitch": 60,
+            "start": 1296,
+            "velocity": 41
           },
           {
             "length": 94,
@@ -6000,24 +6204,6 @@
             "velocity": 29
           },
           {
-            "length": 48,
-            "pitch": 62,
-            "start": 2064,
-            "velocity": 42
-          },
-          {
-            "length": 96,
-            "pitch": 64,
-            "start": 2136,
-            "velocity": 41
-          },
-          {
-            "length": 94,
-            "pitch": 55,
-            "start": 2304,
-            "velocity": 40
-          },
-          {
             "length": 22,
             "pitch": 57,
             "start": 2400,
@@ -6031,12 +6217,6 @@
           },
           {
             "length": 96,
-            "pitch": 62,
-            "start": 2544,
-            "velocity": 41
-          },
-          {
-            "length": 96,
             "pitch": 57,
             "start": 2664,
             "velocity": 47
@@ -6046,6 +6226,60 @@
             "pitch": 60,
             "start": 2832,
             "velocity": 33
+          }
+        ]
+      },
+      "steps": {},
+      "stepsPerBar": 16
+    },
+    {
+      "bars": 8,
+      "color": 9412789,
+      "id": 59,
+      "name": "Arp Z3 - chorus",
+      "notes": {
+        "47": [
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 528,
+            "velocity": 39
+          },
+          {
+            "length": 96,
+            "pitch": 65,
+            "start": 624,
+            "velocity": 50
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 1008,
+            "velocity": 37
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 1392,
+            "velocity": 35
+          },
+          {
+            "length": 48,
+            "pitch": 62,
+            "start": 2064,
+            "velocity": 42
+          },
+          {
+            "length": 96,
+            "pitch": 64,
+            "start": 2136,
+            "velocity": 41
+          },
+          {
+            "length": 96,
+            "pitch": 62,
+            "start": 2544,
+            "velocity": 41
           },
           {
             "length": 22,
@@ -6066,11 +6300,11 @@
     },
     {
       "bars": 8,
-      "color": 14178959,
-      "id": 56,
+      "color": 5935064,
+      "id": 60,
       "name": "Bass - chorus",
       "notes": {
-        "46": [
+        "48": [
           {
             "length": 238,
             "pitch": 38,
@@ -6204,11 +6438,11 @@
     },
     {
       "bars": 14,
-      "color": 9412789,
-      "id": 57,
+      "color": 14186330,
+      "id": 61,
       "name": "Lead - Full Stem",
       "notes": {
-        "47": [
+        "49": [
           {
             "length": 5376,
             "pitch": 60,
@@ -6222,11 +6456,11 @@
     },
     {
       "bars": 8,
-      "color": 5935064,
-      "id": 58,
+      "color": 7257962,
+      "id": 62,
       "name": "Kick - chorus",
       "notes": {
-        "48": [
+        "50": [
           {
             "length": 24,
             "pitch": 36,
@@ -6378,11 +6612,11 @@
     },
     {
       "bars": 8,
-      "color": 14186330,
-      "id": 59,
+      "color": 13214780,
+      "id": 63,
       "name": "Snare - chorus",
       "notes": {
-        "49": [
+        "51": [
           {
             "length": 96,
             "pitch": 38,
@@ -6438,11 +6672,11 @@
     },
     {
       "bars": 8,
-      "color": 7257962,
-      "id": 60,
+      "color": 10841304,
+      "id": 64,
       "name": "HiHat - chorus",
       "notes": {
-        "50": [
+        "52": [
           {
             "length": 48,
             "pitch": 42,
@@ -6918,11 +7152,11 @@
     },
     {
       "bars": 8,
-      "color": 13214780,
-      "id": 61,
+      "color": 5224624,
+      "id": 65,
       "name": "OpenHat - chorus",
       "notes": {
-        "51": [
+        "53": [
           {
             "length": 48,
             "pitch": 46,
@@ -6972,11 +7206,11 @@
     },
     {
       "bars": 8,
-      "color": 10841304,
-      "id": 62,
+      "color": 14178959,
+      "id": 66,
       "name": "Perc - chorus",
       "notes": {
-        "52": [
+        "54": [
           {
             "length": 48,
             "pitch": 37,
@@ -7020,8 +7254,8 @@
     },
     {
       "bars": 4,
-      "color": 5224624,
-      "id": 63,
+      "color": 9412789,
+      "id": 67,
       "name": "Pad Z1 - intro",
       "notes": {
         "43": [
@@ -7086,8 +7320,8 @@
     },
     {
       "bars": 4,
-      "color": 14178959,
-      "id": 64,
+      "color": 5935064,
+      "id": 68,
       "name": "Pad Z2 - intro",
       "notes": {
         "44": [
@@ -7141,130 +7375,117 @@
   ],
   "playlist": [
     {
-      "id": 65,
+      "id": 69,
       "length": 5376,
       "pattern": 19,
       "start": 0,
       "track": 0
     },
     {
-      "id": 66,
-      "length": 3072,
-      "pattern": 53,
-      "start": 0,
-      "track": 1
-    },
-    {
-      "id": 67,
-      "length": 3072,
-      "pattern": 54,
-      "start": 0,
-      "track": 2
-    },
-    {
-      "id": 68,
+      "id": 70,
       "length": 3072,
       "pattern": 55,
       "start": 0,
-      "track": 3
-    },
-    {
-      "id": 69,
-      "length": 3072,
-      "pattern": 56,
-      "start": 0,
-      "track": 4
-    },
-    {
-      "id": 70,
-      "length": 5376,
-      "pattern": 57,
-      "start": 0,
-      "track": 5
+      "track": 1
     },
     {
       "id": 71,
       "length": 3072,
-      "pattern": 58,
+      "pattern": 56,
       "start": 0,
-      "track": 6
+      "track": 2
     },
     {
       "id": 72,
       "length": 3072,
-      "pattern": 59,
+      "pattern": 57,
       "start": 0,
-      "track": 7
+      "track": 3
     },
     {
       "id": 73,
       "length": 3072,
-      "pattern": 60,
+      "pattern": 58,
       "start": 0,
-      "track": 8
+      "track": 4
     },
     {
       "id": 74,
       "length": 3072,
-      "pattern": 61,
+      "pattern": 59,
       "start": 0,
-      "track": 9
+      "track": 5
     },
     {
       "id": 75,
       "length": 3072,
+      "pattern": 60,
+      "start": 0,
+      "track": 6
+    },
+    {
+      "id": 76,
+      "length": 5376,
+      "pattern": 61,
+      "start": 0,
+      "track": 7
+    },
+    {
+      "id": 77,
+      "length": 3072,
       "pattern": 62,
+      "start": 0,
+      "track": 8
+    },
+    {
+      "id": 78,
+      "length": 3072,
+      "pattern": 63,
+      "start": 0,
+      "track": 9
+    },
+    {
+      "id": 79,
+      "length": 3072,
+      "pattern": 64,
       "start": 0,
       "track": 10
     },
     {
-      "id": 76,
-      "length": 1536,
-      "pattern": 63,
-      "start": 3840,
-      "track": 1
-    },
-    {
-      "id": 77,
-      "length": 1536,
-      "pattern": 64,
-      "start": 3840,
-      "track": 2
-    },
-    {
-      "id": 79,
-      "kind": "automation",
-      "length": 5376,
-      "pattern": 0,
-      "source": 78,
+      "id": 80,
+      "length": 3072,
+      "pattern": 65,
       "start": 0,
       "track": 11
     },
     {
       "id": 81,
-      "kind": "automation",
-      "length": 5376,
-      "pattern": 0,
-      "source": 80,
+      "length": 3072,
+      "pattern": 66,
       "start": 0,
       "track": 12
     },
     {
+      "id": 82,
+      "length": 1536,
+      "pattern": 67,
+      "start": 3840,
+      "track": 1
+    },
+    {
       "id": 83,
-      "kind": "automation",
-      "length": 360,
-      "pattern": 0,
-      "source": 82,
-      "start": 7296,
-      "track": 13
+      "length": 1536,
+      "pattern": 68,
+      "start": 3840,
+      "track": 2
     },
     {
       "id": 85,
       "kind": "automation",
-      "length": 384,
+      "length": 5376,
       "pattern": 0,
       "source": 84,
-      "start": 7296,
+      "start": 0,
       "track": 13
     },
     {
@@ -7275,6 +7496,33 @@
       "source": 86,
       "start": 0,
       "track": 14
+    },
+    {
+      "id": 89,
+      "kind": "automation",
+      "length": 360,
+      "pattern": 0,
+      "source": 88,
+      "start": 7296,
+      "track": 15
+    },
+    {
+      "id": 91,
+      "kind": "automation",
+      "length": 384,
+      "pattern": 0,
+      "source": 90,
+      "start": 7296,
+      "track": 15
+    },
+    {
+      "id": 93,
+      "kind": "automation",
+      "length": 5376,
+      "pattern": 0,
+      "source": 92,
+      "start": 0,
+      "track": 16
     }
   ],
   "ppq": 96,
@@ -7302,7 +7550,17 @@
     {
       "color": 5264990,
       "muted": false,
-      "name": "Arp"
+      "name": "Arp Z1"
+    },
+    {
+      "color": 5264990,
+      "muted": false,
+      "name": "Arp Z2"
+    },
+    {
+      "color": 5264990,
+      "muted": false,
+      "name": "Arp Z3"
     },
     {
       "color": 5264990,
@@ -7368,16 +7626,6 @@
       "color": 5264990,
       "muted": false,
       "name": "Auto pad vel->cutoff"
-    },
-    {
-      "color": 5264990,
-      "muted": false,
-      "name": ""
-    },
-    {
-      "color": 5264990,
-      "muted": false,
-      "name": ""
     },
     {
       "color": 5264990,

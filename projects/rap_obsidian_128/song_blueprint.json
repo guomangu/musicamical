@@ -193,16 +193,19 @@
     {
       "name": "arp",
       "role": "counter",
-      "source_type": "gridline_native",
-      "plugin": "gl.pluck",
+      "source_type": "sample",
+      "plugin": "gl.sampler",
+      "mixer_track": 3,
+      "archetype": "trap_rap:counter",
+      "sample_path": "/home/gamo/Bureau/musicamical/samples/oneshots/piano/intimate_piano_C4.wav",
+      "root_note": 60,
+      "multizone": true,
+      "fine_tune_ct": -5,
       "plugin_params": {
         "cutoff_hz": 9000.0,
         "attack_ms": 6.0,
         "release_ms": 160.0
-      },
-      "mixer_track": 3,
-      "preset": "Nylon",
-      "archetype": "trap_rap:counter"
+      }
     },
     {
       "name": "bass",
@@ -286,37 +289,30 @@
   ],
   "palette": {
     "palette_id": "palette_A",
-    "score": 0.5574,
-    "quality_score": 0.5781,
+    "score": 0.5507,
+    "quality_score": 0.5889,
     "composite_score": {
-      "score": 0.5574,
-      "s_intent": 0.5221,
+      "score": 0.5507,
+      "s_intent": 0.507,
       "s_coherence": 0.35,
       "s_coverage": 1.0,
       "p_fallback": 0.0,
       "clap_off": false
     },
-    "intent_score": 0.5221,
+    "intent_score": 0.507,
     "intent": "dark moody melodic rap piano keys acoustic guitar 808 trap atmospheric felt pad",
-    "clap_coverage": 0.625,
-    "clap_off": false,
-    "sample_ratio": 0.857,
+    "clap_coverage": 0.4762,
+    "clap_off": true,
+    "sample_ratio": 1.0,
     "theme": "organic",
-    "n_samples": 9,
-    "n_tracks_with_available_samples": 8,
-    "sample_coverage_ratio": 1.125,
+    "n_samples": 10,
+    "n_tracks_with_available_samples": 10,
+    "sample_coverage_ratio": 1.0,
     "fallback_gate": "WARN",
-    "fallback_tracks": [
-      {
-        "track": "arp",
-        "role": "counter",
-        "timbre_class": "gl_native",
-        "reason": "acoustic_intent_forced_to_gl_native"
-      }
-    ],
-    "total_coverage_ratio": 0.9,
-    "melodic_real_timbre_ratio": 0.75,
-    "native_gl_fallback_ratio": 0.1,
+    "fallback_tracks": [],
+    "total_coverage_ratio": 1.0,
+    "melodic_real_timbre_ratio": 1.0,
+    "native_gl_fallback_ratio": 0.0,
     "selection_trace": {
       "mode": "db",
       "user_samples_locked": false,
@@ -331,9 +327,9 @@
         "hihat_perc": 0
       },
       "range_excluded": {
-        "chord_keys": 4,
-        "pad_atmosphere": 7,
-        "lead_melody": 7,
+        "chord_keys": 11,
+        "pad_atmosphere": 14,
+        "lead_melody": 15,
         "bass_sub": 0,
         "kick": 0,
         "snare_clap": 0,
@@ -341,7 +337,7 @@
       },
       "pleasantness_excluded": {
         "chord_keys": 0,
-        "pad_atmosphere": 2,
+        "pad_atmosphere": 5,
         "lead_melody": 0,
         "bass_sub": 0,
         "kick": 0,
@@ -359,23 +355,26 @@
       },
       "reason_counts": {
         "chord_keys": {
-          "range:S_max": 4,
+          "range:S_max": 11,
           "policy:category=other déconseillée pour chord_keys": 1
         },
         "pad_atmosphere": {
-          "range:S_max": 7,
+          "range:S_max": 14,
           "policy:category=other déconseillée pour pad_atmosphere": 1,
-          "pleasantness:crest=16.1dB > 14.5dB (trop claquant pour un rôle tonal)": 1,
-          "pleasantness:crest=15.4dB > 14.5dB (trop claquant pour un rôle tonal)": 1
+          "pleasantness:crest=14.6dB > 14.5dB (trop claquant pour un rôle tonal)": 1,
+          "pleasantness:crest=14.8dB > 14.5dB (trop claquant pour un rôle tonal)": 1,
+          "pleasantness:crest=15.5dB > 14.5dB (trop claquant pour un rôle tonal)": 1,
+          "pleasantness:crest=15.3dB > 14.5dB (trop claquant pour un rôle tonal)": 1,
+          "pleasantness:crest=16.9dB > 14.5dB (trop claquant pour un rôle tonal)": 1
         },
         "lead_melody": {
-          "policy:category=other déconseillée pour lead_melody": 1,
-          "range:S_max": 7
+          "range:S_max": 15,
+          "policy:category=other déconseillée pour lead_melody": 1
         },
         "bass_sub": {},
         "kick": {
-          "policy:category=guitar interdite pour kick": 2,
-          "policy:taxonomy_lock(tonal_name_token(piano))": 3,
+          "policy:taxonomy_lock(tonal_name_token(guitar))": 5,
+          "policy:taxonomy_lock(tonal_name_token(piano))": 8,
           "policy:taxonomy_lock(tonal_name_token(bell))": 1,
           "policy:category=open_hat interdite pour kick": 1,
           "policy:taxonomy_lock(tonal_name_token(pad))": 3,
@@ -383,13 +382,7 @@
           "policy:category=bass interdite pour kick": 1,
           "policy:category=vocal interdite pour kick": 7,
           "policy:category=perc interdite pour kick": 1,
-          "policy:category=hat interdite pour kick": 2,
-          "policy:taxonomy_lock(tonal_name_token(chord))": 1,
-          "policy:taxonomy_lock(tonal_name_token(vox))": 1,
-          "policy:category=clap interdite pour kick": 1,
-          "policy:category=snare interdite pour kick": 1,
-          "policy:category=fx interdite pour kick": 2,
-          "policy:taxonomy_lock(forbidden_dir(other))": 1
+          "policy:category=hat interdite pour kick": 1
         },
         "snare_clap": {},
         "hihat_perc": {}
@@ -404,22 +397,22 @@
         "hihat_perc": 0
       },
       "n_sample_candidates": {
-        "chord_keys": 3,
+        "chord_keys": 6,
         "pad_atmosphere": 1,
-        "lead_melody": 0,
+        "lead_melody": 2,
         "bass_sub": 3,
         "kick": 3,
         "snare_clap": 2,
         "hihat_perc": 4
       },
-      "total_excluded": 52
+      "total_excluded": 77
     },
     "timbre_coherence": {
       "score": 0.35,
       "max_bark_collision": 2.376418,
       "pair_roughness": 0.0,
       "notes": [
-        "lead_melody~snare_clap centroids 1418/1542 Hz (bande critique 222 Hz)",
+        "chord_keys~lead_melody centroids 513/421 Hz (bande critique 115 Hz)",
         "snare_clap~hihat_perc centroids 1542/1720 Hz (bande critique 244 Hz)"
       ]
     },
@@ -427,8 +420,8 @@
     "user_samples_locked": false,
     "sound_guard": {
       "status": "WARN",
-      "n_fixed": 2,
-      "summary_line": "sound_guard=FIXED pad->headroom_felt_(repitch_hard(|d|max=12>7)) bass->sxj_808_4_clea(repitch_soft(|d|max=7>5))"
+      "n_fixed": 1,
+      "summary_line": "sound_guard=FIXED bass->sxj_808_4_clea(repitch_soft(|d|max=7>5))"
     },
     "musical_safety": {
       "ok": true,
