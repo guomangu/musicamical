@@ -245,6 +245,8 @@ class ChannelSpec:
     sidechain_buses: list[tuple[int, float]] = field(default_factory=list)
     single_shot_clips: bool = False  # True for isolated FX triggers (creates 1-bar clip per event)
     glide_ms: float | None = None  # v3.2 : glide/portamento 808 (notes `glide_to_next`), 35-90 ms
+    sfz_path: str = ""  # Phase 9 : chemin .sfz si source_type == "sfz"
+    is_rendered_stem: bool = False  # Phase 9 : canal gl.sampler lisant un stem SFZ/VST pré-rendu
 
 
 # --- Semantic + Legacy gl.eq builders (backed by gl_dsl.py) ---
@@ -754,7 +756,7 @@ def build_gridline_project(
                     if spec_p is not None:
                         if has_cut_ov and spec_p.cutoff_param and spec_p.cutoff_param in voice_cfg.channel_params:
                             param_changes.append((f"channel/{idx}/{spec_p.cutoff_param}", voice_cfg.channel_params[spec_p.cutoff_param]))
-                            if ch.plugin == "gl.analog" and float(voice_cfg.cutoff_hz) <= 2200.0:
+                            if ch.plugin == "gl.analog" and (float(voice_cfg.cutoff_hz) <= 3600.0 or float(valence) <= -0.2):
                                 param_changes.append((f"channel/{idx}/Filter mode", 1))  # LP 24
                                 param_changes.append((f"channel/{idx}/Chorus", 0))
                                 param_changes.append((f"channel/{idx}/Reverb", 0))
@@ -782,10 +784,22 @@ def build_gridline_project(
 
         # Phase 9 Lot 3 : chaîne d'inserts obligatoire par rôle — aucune piste active
         # ne doit garder ses 10 slots d'effets vides (P7). Slot 2 si un LPF auto occupe déjà le slot 1.
+        slot2_eq_mixers: list[int] = []
         try:
+            _param_eq_mixers = {
+                int(p_str.split("/")[1])
+                for p_str, _ in (insert_eq_params or [])
+                if p_str.startswith("mixer/")
+            }
+            seen_p9_mixers: set[int] = set()
             for idx, ch in enumerate(channels, start=1):
-                if ch.mixer in auto_insert_eq_mixers or ch.mixer in (insert_eq_mixers or []):
+                if ch.mixer in seen_p9_mixers:
+                    continue
+                seen_p9_mixers.add(ch.mixer)
+                if ch.mixer in auto_insert_eq_mixers or ch.mixer in (insert_eq_mixers or []) or ch.mixer in _param_eq_mixers:
                     p9_params = phase9_role_insert_params(ch, profile, valence, slot=2)
+                    if p9_params:
+                        slot2_eq_mixers.append(ch.mixer)
                 else:
                     p9_params = phase9_role_insert_params(ch, profile, valence, slot=1)
                     if p9_params:
@@ -858,6 +872,8 @@ def build_gridline_project(
 
         if eq_mixers:
             mcp.batch([{"tool": "add_plugin", "arguments": {"mixer": m, "plugin": "gl.eq"}} for m in eq_mixers])
+        if slot2_eq_mixers:
+            mcp.batch([{"tool": "add_plugin", "arguments": {"mixer": m, "plugin": "gl.eq"}} for m in slot2_eq_mixers])
         if extra_plugins:
             mcp.batch([{"tool": "add_plugin", "arguments": {"mixer": int(m), "plugin": str(pl)}} for m, pl in extra_plugins])
 
@@ -901,11 +917,43 @@ def build_gridline_project(
         # Create strictly 1 dedicated Pattern per (channel, section) and add Playlist clips
         pat_idx = 0
         clip_calls: list[dict[str, Any]] = []
+        total_song_bars = sum(int(b) for _, _, b, _ in sections) if sections else 1
+        stem_placed: set[int] = set()
         for sec_name, start_bar, bars, _kind in sections:
             sec_start = float(start_bar * beats_per_bar)
             sec_end = float((start_bar + bars) * beats_per_bar)
 
             for ch_idx, ch in enumerate(channels, start=1):
+                if getattr(ch, "is_rendered_stem", False):
+                    if ch_idx in stem_placed:
+                        continue
+                    stem_evs = list(tracks.get(ch.track_key) or [])
+                    if not stem_evs:
+                        continue
+                    stem_placed.add(ch_idx)
+                    pat_idx += 1
+                    pat_name = f"{ch.name} - Full Stem"
+                    stem_bars = max(1, total_song_bars)
+                    if pat_idx == 1:
+                        mcp.call("edit_pattern", {"pattern": 1, "name": pat_name, "bars": stem_bars})
+                    else:
+                        mcp.call("add_pattern", {"name": pat_name, "bars": stem_bars})
+                    mcp.call("set_notes", {
+                        "pattern": pat_idx,
+                        "channel": ch_idx,
+                        "notes": [{
+                            "start": 0.0,
+                            "length": float(stem_bars * beats_per_bar),
+                            "pitch": int(stem_evs[0].get("pitch", 60)),
+                            "velocity": int(stem_evs[0].get("velocity", 127)),
+                        }],
+                    })
+                    clip_calls.append({
+                        "tool": "add_clip",
+                        "arguments": {"pattern": pat_idx, "track": ch_idx, "start": 0.0, "length": float(stem_bars * beats_per_bar)},
+                    })
+                    continue
+
                 evs = [ev for ev in tracks.get(ch.track_key, []) if sec_start - 1e-6 <= ev["start"] < sec_end - 1e-6]
                 if not evs:
                     continue
@@ -1015,6 +1063,68 @@ def select_core_section(
     return (name, int(start_bar), max(1, eff_bars), kind)
 
 
+def _render_sfz_channels_in_place(
+    channels: list[ChannelSpec],
+    tracks: dict[str, list[dict[str, Any]]],
+    proj_dir: str,
+    bpm: float,
+    total_beats: float,
+    seed: int = 0,
+    tag: str = "full",
+) -> dict[str, Any]:
+    """Rend les pistes `sfz_path` via `sfz_render` (sfizz ou repli Python multi-sample)
+    depuis leurs notes compilées finales et configure le canal `gl.sampler` sur le stem."""
+    sfz_chs = [ch for ch in channels if getattr(ch, "sfz_path", "") and os.path.isfile(str(ch.sfz_path))]
+    if not sfz_chs:
+        return {"rendered": [], "skipped": []}
+    try:
+        from sfz_render import render_track_sfz
+    except Exception as exc:
+        return {"rendered": [], "skipped": [{"error": str(exc)[:120]}]}
+
+    out_dir = os.path.join(os.path.abspath(proj_dir), "rendered_stems")
+    os.makedirs(out_dir, exist_ok=True)
+    rep: dict[str, Any] = {"rendered": [], "skipped": []}
+    for ch in sfz_chs:
+        evs = list(tracks.get(ch.track_key) or [])
+        if not evs:
+            continue
+        track_ir = {"role": ch.role or ch.track_key, "notes": evs}
+        res = render_track_sfz(
+            track_ir,
+            str(ch.sfz_path),
+            bpm=float(bpm),
+            total_beats=float(total_beats),
+            seed=int(seed),
+            allow_python_sfz=True,
+        )
+        if res.get("ok") and os.path.isfile(str(res.get("wav_path") or "")):
+            suffix = "" if tag == "full" else f"_{tag}"
+            stem = os.path.join(out_dir, f"{ch.track_key}_sfz{suffix}.wav")
+            shutil.copyfile(res["wav_path"], stem)
+            ch.plugin = "gl.sampler"
+            ch.preset = ""
+            ch.sample_file = stem
+            ch.root_note = 60
+            ch.fine_tune = 0
+            ch.one_shot = 1
+            ch.voices = 1
+            ch.attack = 0.0005
+            ch.release = 0.05
+            ch.lpf_hz = None
+            ch.cutoff_hz = None
+            ch.plugin_params = {}
+            ch.is_rendered_stem = True
+            tracks[ch.track_key] = [{"start": 0.0, "length": float(total_beats), "pitch": 60, "velocity": 127}]
+            rep["rendered"].append({
+                "track": ch.track_key, "stem": stem,
+                "backend": res.get("backend", "sfizz"), "cache_hit": res.get("cache_hit"),
+            })
+        else:
+            rep["skipped"].append({"track": ch.track_key, "reason": res.get("error")})
+    return rep
+
+
 def build_core_loop_project(
     proj_path: str,
     export_dir: str,
@@ -1066,13 +1176,24 @@ def build_core_loop_project(
     core_meta = dict(meta)
     core_meta["total_bars"] = eff_bars
 
+    core_channels = [ChannelSpec(**{f: getattr(c, f) for f in c.__dataclass_fields__}) for c in channels]
+    _render_sfz_channels_in_place(
+        core_channels,
+        rebased_tracks,
+        proj_dir=os.path.dirname(os.path.abspath(proj_path)),
+        bpm=float(meta["bpm"]),
+        total_beats=float(eff_bars * bpb),
+        seed=int(meta.get("seed") or 0),
+        tag="core",
+    )
+
     build_gridline_project(
         proj_path=proj_path,
         export_dir=export_dir,
         samples_dir=samples_dir,
         meta=core_meta,
         sections=core_sections,
-        channels=channels,
+        channels=core_channels,
         tracks=rebased_tracks,
         markers=core_markers,
         insert_eq_params=insert_eq_params,
@@ -1644,6 +1765,8 @@ def _expand_multizone_sampler_channels(
         src_wav = str(ch.sample_file or "")
         if (
             ch.plugin != "gl.sampler"
+            or getattr(ch, "is_rendered_stem", False)
+            or bool(getattr(ch, "sfz_path", ""))
             or is_perc
             or is_bass
             or not is_tonal_mid
@@ -1818,8 +1941,8 @@ def _default_channels_for_plan(
             spec = ChannelSpec("Chords", role, idx, "music", plugin="gl.keys", preset="Classic tine", role="chords", valence=valence, volume=0.78, fx_send=0.14, hall_send=0.14)
         elif any(k in rl for k in ("counter", "arp", "arpeggio", "pluck")):
             spec = ChannelSpec("Arp" if "arp" in rl else "Counter Harmony", role, idx, "music",
-                               plugin="gl.additive", preset="Harp pluck", role="lead", valence=valence,
-                               volume=0.56, pan=-0.22, fx_send=0.14, delay_send=0.14, hall_send=0.18)
+                               plugin="gl.string", preset="Nylon", role="lead", valence=valence,
+                               volume=0.52, pan=-0.22, fx_send=0.14, delay_send=0.14, hall_send=0.18)
         elif "fx" in rl:
             spec = ChannelSpec("FX", role, idx, "music", plugin="gl.wavetable", role="bell", valence=valence, volume=0.44, pan=0.35, fx_send=0.20, delay_send=0.12, hall_send=0.25, single_shot_clips=True)
         elif any(k in rl for k in ("vocal", "vox")):
@@ -1828,7 +1951,21 @@ def _default_channels_for_plan(
             spec = ChannelSpec(role.capitalize(), role, idx, "music", plugin="gl.pluck", role="lead", valence=valence, volume=0.74, fx_send=0.16, delay_send=0.12, hall_send=0.10)
 
         if bp_tr:
-            if bp_tr.get("source_type") == "sample" and bp_tr.get("sample_path"):
+            if bp_tr.get("source_type") == "sfz" and (bp_tr.get("sfz_path") or bp_tr.get("rendered_stem")):
+                spec.sfz_path = str(bp_tr.get("sfz_path") or "")
+                r_stem = str(bp_tr.get("rendered_stem") or "")
+                if r_stem and os.path.isfile(r_stem):
+                    spec.plugin = "gl.sampler"
+                    spec.preset = ""
+                    spec.sample_file = r_stem
+                    spec.root_note = 60
+                    spec.fine_tune = 0
+                    spec.one_shot = 1
+                    spec.voices = 1
+                    spec.attack = 0.0005
+                    spec.release = 0.05
+                    spec.is_rendered_stem = True
+            elif bp_tr.get("source_type") == "sample" and bp_tr.get("sample_path"):
                 spec.plugin = "gl.sampler"
                 spec.preset = ""  # gl.sampler ne prend jamais un preset synthé (ex. "Velvet Pad")
                 spec.sample_file = str(bp_tr["sample_path"])
@@ -2228,6 +2365,22 @@ def compile_arrangement_plan(
         pitch_lock_report["bass_register"] = enforce_bass_register(score_ir)
     except Exception as exc:
         pitch_lock_report["error"] = str(exc)[:120]
+    # Assainir apex <= 74 et chevauchements post-ornements sur lead/arp/counter avant sauvegarde ScoreIR
+    _lead_apex_cap = 74
+    _guard_10ms_beats = (10.0 / 1000.0) * (bpm / 60.0)
+    for _tkey, _tir in score_ir.tracks.items():
+        if str(_tir.role).lower() in ("lead", "counter") or any(k in _tkey.lower() for k in ("lead", "arp", "counter")):
+            _tir.notes.sort(key=lambda n: (n.grid_beat, n.pitch))
+            for _ni, _n in enumerate(_tir.notes):
+                while int(_n.pitch) > _lead_apex_cap:
+                    _n.pitch = int(_n.pitch) - 12
+                if _ni + 1 < len(_tir.notes):
+                    _nxt = _tir.notes[_ni + 1]
+                    _max_end = _nxt.real_start() - _guard_10ms_beats
+                    if _n.real_end() > _max_end + 1e-6:
+                        _new_dur = max(0.05, _max_end - _n.real_start())
+                        _gs = max(1e-4, float(_n.expression.gate_scale or 1.0))
+                        _n.duration_beats = round(_new_dur / _gs, 5)
     tracks, score_ir_report = compile_score_ir_to_notes(score_ir)
     try:
         score_ir.save(os.path.join(abs_proj, "score_ir.json"))
@@ -2551,6 +2704,11 @@ def compile_arrangement_plan(
         tracks, score_ir.harmonic_grid, bpm, roles_map=_roles_map
     )
     tracks = sanitize_note_overlaps(tracks, bpm=bpm, voices_by_role=_voices_by_role)
+    for _tk, _evs in tracks.items():
+        if any(k in _tk.lower() for k in ("lead", "arp", "counter")):
+            for _ev in _evs:
+                while int(_ev.get("pitch", 60)) > 74:
+                    _ev["pitch"] = int(_ev["pitch"]) - 12
     post_groove_check = {
         "boundary_clamps_applied": _n_boundary_clamped,
         "groove_counts": groove_counts,
@@ -2595,6 +2753,19 @@ def compile_arrangement_plan(
             phrase_plan=meta["phrase_plan"],
             auto_fix=auto_fix_midi,
         )
+
+    # Phase 9 : rendu SFZ multi-samplé depuis les notes finales (avant multizone, hors core_only qui rend ses 8 mes.)
+    if not core_only:
+        sfz_stem_report = _render_sfz_channels_in_place(
+            eff_channels,
+            tracks,
+            proj_dir=abs_proj,
+            bpm=bpm,
+            total_beats=float(meta["total_bars"] * bpb),
+            seed=seed,
+            tag="probe" if plan.get("probe") else "full",
+        )
+        post_groove_check["sfz_stems"] = sfz_stem_report
 
     # v4.3+ (D4) : expansion automatique multi-zone sur pistes tonales gl.sampler à large ambitus
     # (après export master_sketch.mid et verify_midi_gate pour garder un MIDI propre à 1 piste/rôle)

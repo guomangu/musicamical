@@ -313,7 +313,7 @@ def render_and_evaluate(
         meter = pyln.Meter(sr)
         bar_s = float(beats_per_bar) * 60.0 / float(bpm)
         for name, b0, b1 in parse_sections(sections):
-            s0 = int((b0 - 1) * bar_s * sr)
+            s0 = max(0, int((b0 - 1) * bar_s * sr))
             s1 = min(len(data), int(b1 * bar_s * sr))
             if s1 - s0 > int(0.45 * sr):
                 sec_lufs[name] = round(float(meter.integrated_loudness(data[s0:s1])), 2)

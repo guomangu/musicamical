@@ -86,17 +86,6 @@ def compile_song(project_dir: str, core_only: bool = False, out_gridline: str = 
                        "error": f"{safety['errors']} erreur(s) bloquante(s) — voir musical_safety.issues"})
         return report
 
-    # Phase 9 Lot 2.2 : pistes `source_type == "sfz"` → stems WAV multi-samplés rendus via
-    # sfizz_render (sous-processus externe) dans <projet>/rendered_stems/, piste MIDI source
-    # conservée (muted_source) pour l'éditabilité. Repli gracieux si sfizz absent.
-    try:
-        from sfz_render import render_sfz_stems_for_blueprint
-        _sfz_rep = render_sfz_stems_for_blueprint(proj, _bp, bpm=float(meta.get("bpm") or 120.0))
-        if _sfz_rep.get("rendered") or _sfz_rep.get("skipped"):
-            report["sfz_stems"] = _sfz_rep
-    except Exception as _exc:
-        report["sfz_stems"] = {"error": str(_exc)[:160]}
-
     plan_path = os.path.join(proj, "arrangement_plan.json")
     if os.path.isfile(plan_path):
         from song_builder import compile_arrangement_plan, load_arrangement_plan
@@ -111,12 +100,16 @@ def compile_song(project_dir: str, core_only: bool = False, out_gridline: str = 
             probe_plan = build_probe_plan(plan_obj, hall_decay_s=_hall, bpm=_bpm)
             out = out_gridline or os.path.join(proj, "core_probe.gridline")
             info = compile_arrangement_plan(probe_plan, proj, out, core_only=False, verify_gate=False, auto_fix_midi=True)
+            if isinstance(info, dict) and (info.get("post_groove_check") or {}).get("sfz_stems"):
+                report["sfz_stems"] = info["post_groove_check"]["sfz_stems"]
             report.update({"ok": True, "stage": "compile_probe", "out": out,
                            "probe": probe_plan.get("probe"),
                            "info_keys": sorted(info.keys()) if isinstance(info, dict) else str(info)})
             return report
         out = out_gridline or os.path.join(proj, "core_loop.gridline" if core_only else "projet.gridline")
         info = compile_arrangement_plan(plan_path, proj, out, core_only=core_only, verify_gate=True, auto_fix_midi=True)
+        if isinstance(info, dict) and (info.get("post_groove_check") or {}).get("sfz_stems"):
+            report["sfz_stems"] = info["post_groove_check"]["sfz_stems"]
         report.update({"ok": True, "stage": "compile_arrangement_plan", "out": out,
                        "core_only": core_only, "info_keys": sorted(info.keys()) if isinstance(info, dict) else str(info)})
         # v3.2 #3 — pré-vol symbolique 100 % du morceau sur le ScoreIR compilé (0 rendu audio)
@@ -129,6 +122,15 @@ def compile_song(project_dir: str, core_only: bool = False, out_gridline: str = 
             except Exception as exc:
                 report["full_coverage"] = {"error": str(exc)[:160]}
         return report
+
+    # Phase 9 Lot 2.2 (chemin legacy build_song.py) : rendu SFZ via sfizz ou repli Python
+    try:
+        from sfz_render import render_sfz_stems_for_blueprint
+        _sfz_rep = render_sfz_stems_for_blueprint(proj, _bp, bpm=float(meta.get("bpm") or 120.0), allow_python_sfz=True)
+        if _sfz_rep.get("rendered") or _sfz_rep.get("skipped"):
+            report["sfz_stems"] = _sfz_rep
+    except Exception as _exc:
+        report["sfz_stems"] = {"error": str(_exc)[:160]}
 
     build_song = os.path.join(proj, "build_song.py")
     if os.path.isfile(build_song):

@@ -746,17 +746,30 @@ def _load_catalog_map(catalog_path: str | None) -> tuple[dict[str, dict[str, Any
     return idx, cat_dir
 
 
-def _soft_tonal_params(slot_role: str, existing: dict[str, Any] | None = None, valence: float = 0.0) -> dict[str, Any]:
-    """Chaîne douce systématique sur pistes tonales sample (§5) : LPF 6.5–9 kHz, ADSR propre."""
+def _soft_tonal_params(
+    slot_role: str,
+    existing: dict[str, Any] | None = None,
+    valence: float = 0.0,
+    *,
+    plugin: str | None = None,
+    has_preset: bool = False,
+) -> dict[str, Any]:
+    """Chaîne douce systématique sur pistes tonales sample (§5) : LPF 6.5–9 kHz, ADSR propre.
+    Préserve le filtre d'usine des presets soustractifs (`SUBTRACTIVE_SYNTH_PLUGINS`)."""
+    from gl_dsl import SUBTRACTIVE_SYNTH_PLUGINS
+
     params = dict(existing or {})
+    preserve_subtractive_lpf = bool(plugin) and str(plugin) in SUBTRACTIVE_SYNTH_PLUGINS and (has_preset or "cutoff_hz" in params)
     if slot_role in ("chord_keys", "pad_atmosphere"):
-        default_cut = 5800.0 if valence < -0.2 else 6500.0
-        params["cutoff_hz"] = min(float(params.get("cutoff_hz", default_cut)), 6500.0)
+        if not preserve_subtractive_lpf:
+            default_cut = 5800.0 if valence < -0.2 else 6500.0
+            params["cutoff_hz"] = min(float(params.get("cutoff_hz", default_cut)), 6500.0)
         params["attack_ms"] = max(8.0 if valence >= -0.2 else 4.0, float(params.get("attack_ms", 8.0)))
         params["release_ms"] = max(140.0, float(params.get("release_ms", 180.0)))
     elif slot_role == "lead_melody":
-        default_cut = 6500.0 if valence < -0.2 else 9000.0
-        params["cutoff_hz"] = min(float(params.get("cutoff_hz", default_cut)), 9000.0)
+        if not preserve_subtractive_lpf:
+            default_cut = 6500.0 if valence < -0.2 else 9000.0
+            params["cutoff_hz"] = min(float(params.get("cutoff_hz", default_cut)), 9000.0)
         params["attack_ms"] = max(2.0, float(params.get("attack_ms", 6.0)))
         params["release_ms"] = max(80.0, float(params.get("release_ms", 160.0)))
     elif slot_role == "bass_sub":
@@ -790,7 +803,9 @@ def _apply_synth_fallback(tr: dict[str, Any], key: str, slot_role: str, mix_prof
         tr.pop("preset", None)
     params = dict(pg.get("params") or {})
     if slot_role in TONAL_SLOTS:
-        params = _soft_tonal_params(slot_role, params, valence=valence)
+        params = _soft_tonal_params(
+            slot_role, params, valence=valence, plugin=plug, has_preset=bool(preset),
+        )
     if params:
         tr["plugin_params"] = params
     for stale_k in ("sample_path", "root_note", "fine_tune_ct"):
@@ -941,7 +956,13 @@ def enforce_blueprint_sample_fit(
 
         if tr.get("source_type") != "sample":
             if slot_role in TONAL_SLOTS and tr.get("source_type") == "gridline_native":
-                tr["plugin_params"] = _soft_tonal_params(slot_role, tr.get("plugin_params"), valence=eff_valence)
+                tr["plugin_params"] = _soft_tonal_params(
+                    slot_role,
+                    tr.get("plugin_params"),
+                    valence=eff_valence,
+                    plugin=tr.get("plugin"),
+                    has_preset=bool(tr.get("preset")),
+                )
             continue
 
         fp = str(tr.get("sample_path") or "")

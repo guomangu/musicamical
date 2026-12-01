@@ -606,6 +606,17 @@ SYNTH_REGISTRY: dict[str, SynthSpec] = {
     ),
 }
 
+# Synthés soustractifs à filtre interne calibré par preset d'usine : ne pas relever
+# leur cutoff_hz à 6500/9000 Hz dans blueprint_enricher / blueprint_safety / sample_fit_guard.
+SUBTRACTIVE_SYNTH_PLUGINS: frozenset[str] = frozenset({
+    "gl.analog",
+    "gl.dcosynth",
+    "gl.warmsynth",
+    "gl.sawswarm",
+    "gl.twinva",
+    "gl.wavetable",
+})
+
 _ROLE_ADSR_DEFAULTS: dict[str, dict[str, float]] = {
     "pad":    {"attack_ms": 240.0, "decay_ms": 800.0, "sustain_pct": 80.0, "release_ms": 580.0},
     "chords": {"attack_ms": 22.0,  "decay_ms": 600.0, "sustain_pct": 65.0, "release_ms": 340.0},

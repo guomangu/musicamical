@@ -52,16 +52,16 @@
       }
     },
     "trap_rap:counter": {
-      "plugin": "gl.additive",
-      "preset": "Harp pluck",
+      "plugin": "gl.string",
+      "preset": "Nylon",
       "params": {
-        "cutoff_hz": 6500,
+        "cutoff_hz": 5200,
         "attack_ms": 6,
-        "release_ms": 220
+        "release_ms": 260
       },
       "dark_overrides": {
-        "cutoff_hz": 6000,
-        "release_ms": 320
+        "cutoff_hz": 3800,
+        "release_ms": 360
       }
     },
     "trap_rap:kick": {
@@ -119,16 +119,16 @@
       }
     },
     "pop_rnb:lead": {
-      "plugin": "gl.additive",
-      "preset": "Masked lead",
+      "plugin": "gl.analog",
+      "preset": "Glass Pluck",
       "params": {
-        "cutoff_hz": 7500,
+        "cutoff_hz": 6500,
         "attack_ms": 8,
         "release_ms": 200,
         "vibrato_delay_ms": 220
       },
       "dark_overrides": {
-        "cutoff_hz": 6000
+        "cutoff_hz": 3600
       }
     },
     "pop_rnb:counter": {
@@ -166,10 +166,10 @@
       "dark_overrides": {}
     },
     "edm_club:lead": {
-      "plugin": "gl.additive",
-      "preset": "Masked lead",
+      "plugin": "gl.warmsynth",
+      "preset": "Soft Brass",
       "params": {
-        "cutoff_hz": 9000,
+        "cutoff_hz": 8000,
         "vibrato_delay_ms": 240
       },
       "dark_overrides": {}
@@ -207,10 +207,10 @@
       "dark_overrides": {}
     },
     "rock_metal:lead": {
-      "plugin": "gl.additive",
-      "preset": "Masked lead",
+      "plugin": "gl.string",
+      "preset": "Clean electric",
       "params": {
-        "cutoff_hz": 8500
+        "cutoff_hz": 7500
       },
       "dark_overrides": {}
     },
@@ -349,10 +349,10 @@
       "dark_overrides": {}
     },
     "classical_ambient:counter": {
-      "plugin": "gl.additive",
-      "preset": "Harp pluck",
+      "plugin": "gl.string",
+      "preset": "Nylon",
       "params": {
-        "cutoff_hz": 7200
+        "cutoff_hz": 6800
       },
       "dark_overrides": {}
     }

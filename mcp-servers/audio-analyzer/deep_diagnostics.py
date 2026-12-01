@@ -228,6 +228,16 @@ def _scan_glitches_and_crackle(mono: np.ndarray, sr: int) -> dict[str, Any]:
     }
 
 
+def _resample_for_mosqito(sig: np.ndarray, sr: int) -> np.ndarray:
+    """Pré-rééchantillonne à 48 kHz avant MoSQITo (évite le spam '[Warning] Signal resampled to 48 kHz')."""
+    arr = np.asarray(sig, dtype=np.float64)
+    if sr >= 48000 or arr.size < 16:
+        return arr
+    from math import gcd
+    g = gcd(48000, int(sr))
+    return signal.resample_poly(arr, 48000 // g, int(sr) // g).astype(np.float64)
+
+
 def _compute_psychoacoustics(mono: np.ndarray, sr: int) -> dict[str, Any]:
     """Calcule l'acuité (Sharpness DIN 45692) via MoSQITo et les descripteurs Essentia."""
     res: dict[str, Any] = {}
@@ -248,8 +258,9 @@ def _compute_psychoacoustics(mono: np.ndarray, sr: int) -> dict[str, Any]:
     try:
         import mosqito
 
+        ex_mq = _resample_for_mosqito(excerpt, sr)
         with contextlib.redirect_stdout(sys.stderr):
-            sharp = float(mosqito.sharpness_din_st(excerpt.astype(np.float64), fs=sr, weighting="din"))
+            sharp = float(mosqito.sharpness_din_st(ex_mq, fs=48000, weighting="din"))
         res["sharpness_din_acum"] = round(sharp, 3)
     except Exception as exc:
         res["sharpness_error"] = str(exc)
@@ -2667,7 +2678,11 @@ def compute_momentary_sharpness_p95(audio: Any, sr: int, window_s: float = 2.0, 
         mosqito_ok = True
     except Exception:
         mosqito_ok = False
-    for a in range(0, max(1, len(mono) - w + 1), h):
+    mono_48 = _resample_for_mosqito(mono, sr) if mosqito_ok else mono
+    sr_mq = 48000 if (mosqito_ok and sr < 48000) else sr
+    w_mq = max(1, int(window_s * sr_mq))
+    h_mq = max(1, int(hop_s * sr_mq))
+    for i_a, a in enumerate(range(0, max(1, len(mono) - w + 1), h)):
         seg = mono[a:a + w]
         rms_db = 20.0 * math.log10(max(float(np.sqrt(np.mean(seg ** 2))), 1e-12))
         if rms_db < active_floor_db:
@@ -2675,8 +2690,11 @@ def compute_momentary_sharpness_p95(audio: Any, sr: int, window_s: float = 2.0, 
         if mosqito_ok:
             try:
                 import mosqito
-                vals.append(float(mosqito.sharpness_din_st(seg.astype(np.float64), fs=sr, weighting="din")))
-                continue
+                a_mq = i_a * h_mq
+                seg_mq = mono_48[a_mq:a_mq + w_mq]
+                if seg_mq.size >= 256:
+                    vals.append(float(mosqito.sharpness_din_st(seg_mq, fs=sr_mq, weighting="din")))
+                    continue
             except Exception:
                 pass
         # repli 0 mosqito : proxy par centroïde spectral (corrélé à l'acum DIN sur 2-5 kHz)
@@ -3114,8 +3132,9 @@ def analyze_vertical_stage(
         sharp_val = 0.0
         try:
             import mosqito
+            seg_mq = _resample_for_mosqito(mono[: min(len(mono), sr * 8)], sr)
             with contextlib.redirect_stdout(sys.stderr):
-                sharp_val = round(float(mosqito.sharpness_din_st(mono[: min(len(mono), sr * 8)].astype(np.float64), fs=sr, weighting="din")), 3)
+                sharp_val = round(float(mosqito.sharpness_din_st(seg_mq, fs=max(48000, sr) if sr < 48000 else sr, weighting="din")), 3)
         except Exception:
             sharp_val = 0.0
 

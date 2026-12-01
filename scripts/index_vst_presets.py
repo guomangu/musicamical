@@ -93,7 +93,37 @@ def index_sfz_bank(conn, engine: SynthEngine, sfz_path: str) -> dict[str, Any] |
         role = "keys"
     midi = reference_note_for(role)
     notes = [(float(midi), 0.0, REFERENCE_DURATION_S, float(REFERENCE_VELOCITY))]
-    audio, backend = engine.render_preset_notes(notes, sr=ANALYSIS_SR, timbre=SynthEngine.default_timbre(role))
+    audio = None
+    backend = None
+    try:
+        import soundfile as sf
+        from sfz_render import python_sfz_available, render_track_sfz_python
+        if python_sfz_available(sfz_path):
+            sfz_res = render_track_sfz_python(
+                {"role": role, "notes": [{"grid_beat": 0.0, "duration_beats": 1.5, "pitch": int(midi), "velocity": int(REFERENCE_VELOCITY)}]},
+                sfz_path,
+                bpm=120.0,
+                total_beats=2.2,
+                sample_rate=ANALYSIS_SR,
+                tail_seconds=0.4,
+                apply_polish=False,
+            )
+            if sfz_res.get("ok") and os.path.isfile(str(sfz_res.get("wav_path") or "")):
+                y_sfz, y_sr = sf.read(sfz_res["wav_path"], dtype="float32", always_2d=False)
+                if y_sfz.ndim > 1:
+                    y_sfz = y_sfz.mean(axis=1)
+                if int(y_sr) != ANALYSIS_SR:
+                    from scipy.signal import resample_poly
+                    from math import gcd
+                    g = gcd(int(ANALYSIS_SR), int(y_sr))
+                    y_sfz = resample_poly(y_sfz, int(ANALYSIS_SR) // g, int(y_sr) // g).astype(np.float32)
+                if float(np.max(np.abs(y_sfz))) > 1e-4:
+                    audio = y_sfz
+                    backend = "sfz_python"
+    except Exception:
+        audio = None
+    if audio is None:
+        audio, backend = engine.render_preset_notes(notes, sr=ANALYSIS_SR, timbre=SynthEngine.default_timbre(role))
     asset_id = "sfz_" + hashlib.sha1(os.path.abspath(sfz_path).encode("utf-8")).hexdigest()[:14]
     preset_name = Path(sfz_path).stem
     family, allowed_roles, is_ms = ui_sfz_family(os.path.abspath(sfz_path))

@@ -1,0 +1,36 @@
+{
+  "base_midi": 67,
+  "zones": [
+    [
+      62,
+      68
+    ],
+    [
+      69,
+      74
+    ]
+  ],
+  "src_mtime": 1796154024.4582233,
+  "entries": [
+    {
+      "wav_path": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/jrhodes_G4_r67_62_74/jrhodes_G4_zone1_midi65.wav",
+      "zone": [
+        62,
+        68
+      ],
+      "base_midi": 65,
+      "shift_from_source_st": -2.0,
+      "tuning_ct": -1.1
+    },
+    {
+      "wav_path": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/jrhodes_G4_r67_62_74/jrhodes_G4_zone2_midi72.wav",
+      "zone": [
+        69,
+        74
+      ],
+      "base_midi": 72,
+      "shift_from_source_st": 5.0,
+      "tuning_ct": 0.9
+    }
+  ]
+}

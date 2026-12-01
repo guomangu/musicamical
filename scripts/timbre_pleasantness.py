@@ -289,9 +289,9 @@ def pick_gl_plugin(role: str, mix_profile: str = "trap_rap", valence: float = 0.
         "hihat": ("gl.hat", "Closed"), "perc": ("gl.clap", "Room"), "rim": ("gl.snare", "Rim"),
         "bass": ("gl.analog", ""), "808": ("gl.analog", ""), "sub": ("gl.analog", ""),
         "chords": ("gl.keys", "Classic tine"), "pad": ("gl.analog", "Velvet Pad"),
-        "lead": ("gl.analog", "Glass Pluck"), "counter": ("gl.additive", "Harp pluck"),
-        "arp": ("gl.additive", "Harp pluck"), "arpeggio": ("gl.additive", "Harp pluck"),
-        "pluck": ("gl.additive", "Harp pluck"), "vocals": ("gl.sampler", ""), "fx": ("gl.wavetable", "Formant Choir"),
+        "lead": ("gl.analog", "Glass Pluck"), "counter": ("gl.string", "Nylon"),
+        "arp": ("gl.string", "Nylon"), "arpeggio": ("gl.string", "Nylon"),
+        "pluck": ("gl.string", "Nylon"), "vocals": ("gl.sampler", ""), "fx": ("gl.wavetable", "Formant Choir"),
     }
     fb_plug, fb_preset = fallback.get(role) or fallback.get(tonal_map.get(role, role), ("gl.warmsynth", "Soft Brass"))
     plugin = (arch or {}).get("plugin") or fb_plug

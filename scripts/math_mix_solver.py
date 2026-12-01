@@ -943,6 +943,158 @@ def scalar_master_fix(metrics: dict, mix_profile: str, config_path: str | None =
             "rule": "scalaire uniquement : |LUFS-target|>0.7 dB ou TP>-1.0 dBTP (jamais EQ/fader piste)"}
 
 
+def _extract_stem_track_name(filename: str, *, require_numbered_stem: bool = True) -> str | None:
+    """Normalise un nom de fichier stem Gridline (`<Title> - 01 Kick.wav` -> `kick`).
+    Retourne None pour le Master (`<Title>.wav`, sans numéro) et pour les bus (`BUS *`, `FX *`)
+    afin de ne pas double-compter les bus dans la résolution matricielle."""
+    import re
+
+    stem = os.path.splitext(os.path.basename(filename))[0].strip()
+    m = re.match(r"^.+?\s+-\s+\d+\s+(.+)$", stem)
+    if m:
+        stem = m.group(1).strip()
+    elif require_numbered_stem:
+        return None
+    low = re.sub(r"[\s\-]+", "_", stem.lower()).strip("_")
+    if low in ("master", "render", "preview") or low.startswith(("bus_", "fx_", "sidechain", "submix")):
+        return None
+    if re.match(r"^(bus|fx)\b", stem.lower()):
+        return None
+    return low or None
+
+
+def solve_probe_and_write_overrides(
+    proj_dir: str,
+    mix_profile: str,
+    bpm: float,
+    valence: float = 0.0,
+    energy: float = 0.7,
+    depth: float = 0.5,
+    *,
+    scope_bars: str = "1-8",
+    user_overrides: dict | None = None,
+) -> dict[str, Any]:
+    """Boucle rapide pré-master (0 token) : compile `core_probe.gridline` (--probe),
+    rend uniquement les stems 8 mesures (--no-master-fx --scope range:1-8), résout
+    `solve_mix_parameters` en < 0.8 s et écrit `gain_staging_overrides.json` avant
+    le build complet."""
+    import shutil
+    import subprocess
+    import soundfile as sf
+
+    proj = os.path.abspath(os.path.expanduser(proj_dir))
+    if not shutil.which("gridline"):
+        return {"ok": False, "skipped": True, "reason": "gridline_missing"}
+
+    compile_song = os.path.join(ROOT, "scripts", "compile_song.py")
+    probe_gl = os.path.join(proj, "core_probe.gridline")
+    p_comp = subprocess.run(
+        [sys.executable, compile_song, proj, "--probe", "--no-validate-full", "--out", probe_gl],
+        capture_output=True, text=True, timeout=240,
+    )
+    if p_comp.returncode != 0 or not os.path.isfile(probe_gl):
+        return {
+            "ok": False,
+            "stage": "probe_compile",
+            "returncode": p_comp.returncode,
+            "stderr": (p_comp.stderr or p_comp.stdout or "")[-400:],
+        }
+
+    raw_stems = os.path.join(proj, "probe_stems")
+    os.makedirs(raw_stems, exist_ok=True)
+    for fn in os.listdir(raw_stems):
+        if fn.lower().endswith((".wav", ".flac", ".ogg")):
+            try:
+                os.remove(os.path.join(raw_stems, fn))
+            except OSError:
+                pass
+
+    p_rnd = subprocess.run(
+        ["gridline", "render", probe_gl, "--stems", "--no-master-fx", "--scope", f"range:{scope_bars}", "-o", raw_stems.rstrip("/") + "/"],
+        capture_output=True, text=True, timeout=180,
+    )
+    if p_rnd.returncode != 0:
+        return {
+            "ok": False,
+            "stage": "probe_render_stems",
+            "returncode": p_rnd.returncode,
+            "stderr": (p_rnd.stderr or p_rnd.stdout or "")[-400:],
+        }
+
+    # Métadonnées pistes depuis song_blueprint.json pour préserver les rôles exacts
+    bp_roles: dict[str, str] = {}
+    bp_path = os.path.join(proj, "song_blueprint.json")
+    if os.path.isfile(bp_path):
+        try:
+            with open(bp_path, encoding="utf-8") as fh:
+                bp_obj = json.load(fh)
+            for tr in bp_obj.get("tracks") or []:
+                if isinstance(tr, dict) and tr.get("name"):
+                    bp_roles[str(tr["name"]).lower()] = str(tr.get("role") or tr["name"])
+        except Exception:
+            pass
+
+    stems_audio: dict[str, tuple[np.ndarray, int]] = {}
+    tracks_meta: dict[str, dict[str, Any]] = {}
+    for fn in sorted(os.listdir(raw_stems)):
+        if not fn.lower().endswith((".wav", ".flac", ".ogg")):
+            continue
+        tname = _extract_stem_track_name(fn)
+        if not tname:
+            continue
+        y, sr = sf.read(os.path.join(raw_stems, fn), always_2d=True)
+        if y.size == 0 or float(np.max(np.abs(y))) < 1e-6:
+            continue
+        stems_audio[tname] = (y, int(sr))
+        raw_role = bp_roles.get(tname) or tname
+        tracks_meta[tname] = {"role": _role_of(raw_role), "wetness_score": 0.5, "initial_pan": 0.0}
+
+    if not stems_audio:
+        return {"ok": False, "stage": "probe_empty_stems", "reason": "no_active_channel_stems"}
+
+    sol = solve_mix_parameters(
+        stems_audio, tracks_meta, mix_profile,
+        {"valence": valence, "tension": 0.4, "energy": energy, "depth": depth},
+        bpm, user_overrides=user_overrides,
+    )
+    sol_path = os.path.join(raw_stems, "math_mix_solution.json")
+    with open(sol_path, "w", encoding="utf-8") as fh:
+        json.dump(sol, fh, ensure_ascii=False, indent=2, default=str)
+
+    # Écrire gain_staging_overrides.json (trims bornés [-8, +8] dB) sans écraser d'autres champs
+    ov_path = os.path.join(proj, "gain_staging_overrides.json")
+    existing_ov: dict[str, Any] = {}
+    if os.path.isfile(ov_path):
+        try:
+            with open(ov_path, encoding="utf-8") as fh:
+                existing_ov = json.load(fh) or {}
+        except Exception:
+            existing_ov = {}
+
+    for tname, tinfo in (sol.get("tracks") or {}).items():
+        trim_db = float(tinfo.get("gain_trim_db") or 0.0)
+        entry = dict(existing_ov.get(tname) or {})
+        entry["volume_trim_db"] = round(float(np.clip(trim_db, -8.0, 8.0)), 2)
+        entry["pan"] = tinfo.get("pan")
+        entry["source"] = "math_mix_solver_probe"
+        existing_ov[tname] = entry
+
+    tmp_ov = ov_path + ".tmp"
+    with open(tmp_ov, "w", encoding="utf-8") as fh:
+        json.dump(existing_ov, fh, ensure_ascii=False, indent=2, default=str)
+    os.replace(tmp_ov, ov_path)
+
+    return {
+        "ok": True,
+        "solution_path": sol_path,
+        "overrides_path": ov_path,
+        "n_stems": len(stems_audio),
+        "solve_time_ms": sol.get("solve_time_ms"),
+        "predicted_metrics": sol.get("predicted_metrics"),
+        "saturated_tracks_for_swap": sol.get("saturated_tracks_for_swap"),
+    }
+
+
 def solve_from_stems_dir(stems_dir: str, mix_profile: str, bpm: float, valence: float = 0.0,
                          energy: float = 0.7, depth: float = 0.5, out_path: str = "",
                          user_overrides: dict | None = None) -> dict:

@@ -1,0 +1,8 @@
+// @meta 136 F:minor trap_rap V=-0.55 T=0.65 E=0.75 D=0.75 form=I4-V16-C8-V16-B4-C12-O8 dur=120s seed=4208 intent="dark melodic rap trap 808 moody piano atmospheric pad sparse pluck"
+kit("trap_half", {var: 2, hats: "rolls"})
+transition("before:chorus", "drum_fill_and_riser", {style: "snare_roll"})
+$chords: sectionGrid({default: "Fm7 Dbmaj7 Bbm7 C7", bridge: "Dbmaj7 Abmaj7 Bbm7 C7"}).gain(0.62)
+$pad: sectionGrid({default: "Fm7 Dbmaj7 Bbm7 C7", bridge: "Dbmaj7 Abmaj7 Bbm7 C7"}).gain(0.44).in("intro,chorus,bridge,outro")
+$arp: arp("0 _ ~ ~ 2 _ ~ ~", 4).slow(2).gain(0.28).in("verse,chorus,bridge")
+$bass: bassline("<1 _ ~ 1 ~ 1 _ ~>", {mode: "root", glide: 45}).slow(2).in("verse,chorus")
+$lead: deg("0 _ _ ~ 3 _ 2 ~ 1 _ ~ ~ ~ ~ 2 _ 4 _ 3 _ 2 _ 0 _ -1 _ ~ ~ ~ ~ ~ ~", 4).slow(4).gain(0.56).only("chorus")

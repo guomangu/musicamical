@@ -107,9 +107,10 @@ _GL_SYNTH_CANDIDATES: dict[str, list[dict[str, Any]]] = {
         {
             "id": "gl.keys:chords",
             "plugin": "gl.keys",
+            "preset": "Classic tine",
             "gl_role": "chords",
             "theme": "organic",
-            "centroid_hz": 920.0,
+            "centroid_hz": 428.0,
             "attack_ms": 22.0,
             "role_score": 0.88,
             "comfort_score": 0.94,
@@ -119,6 +120,7 @@ _GL_SYNTH_CANDIDATES: dict[str, list[dict[str, Any]]] = {
         {
             "id": "gl.warmsynth:chords",
             "plugin": "gl.warmsynth",
+            "preset": "Soft Brass",
             "gl_role": "chords",
             "theme": "synthetic",
             "centroid_hz": 820.0,
@@ -131,9 +133,10 @@ _GL_SYNTH_CANDIDATES: dict[str, list[dict[str, Any]]] = {
         {
             "id": "gl.dcosynth:chords",
             "plugin": "gl.dcosynth",
+            "preset": "Polar Strings",
             "gl_role": "chords",
             "theme": "hybrid",
-            "centroid_hz": 1100.0,
+            "centroid_hz": 559.0,
             "attack_ms": 38.0,
             "role_score": 0.85,
             "comfort_score": 0.92,
@@ -145,9 +148,10 @@ _GL_SYNTH_CANDIDATES: dict[str, list[dict[str, Any]]] = {
         {
             "id": "gl.string:pad",
             "plugin": "gl.string",
+            "preset": "Nylon",
             "gl_role": "pad",
             "theme": "organic",
-            "centroid_hz": 980.0,
+            "centroid_hz": 702.0,
             "attack_ms": 240.0,
             "role_score": 0.88,
             "comfort_score": 0.95,
@@ -157,6 +161,7 @@ _GL_SYNTH_CANDIDATES: dict[str, list[dict[str, Any]]] = {
         {
             "id": "gl.warmsynth:pad",
             "plugin": "gl.warmsynth",
+            "preset": "Soft Brass",
             "gl_role": "pad",
             "theme": "synthetic",
             "centroid_hz": 780.0,
@@ -167,54 +172,58 @@ _GL_SYNTH_CANDIDATES: dict[str, list[dict[str, Any]]] = {
             "timbre_card": "Nappe gl.warmsynth sombre analogique, attaque lente soyeuse (gl.* natif)",
         },
         {
-            "id": "gl.twinva:pad",
-            "plugin": "gl.twinva",
+            "id": "gl.dcosynth:pad",
+            "plugin": "gl.dcosynth",
+            "preset": "Warm Pad One",
             "gl_role": "pad",
             "theme": "hybrid",
-            "centroid_hz": 1050.0,
+            "centroid_hz": 248.0,
             "attack_ms": 220.0,
-            "role_score": 0.84,
-            "comfort_score": 0.92,
+            "role_score": 0.86,
+            "comfort_score": 0.94,
             "bark_24": _make_bark_profile([(4, 0.8), (6, 0.9), (9, 0.45)]),
-            "timbre_card": "Nappe gl.twinva aérienne veloutée, attaque lente contrôlée (gl.* natif)",
+            "timbre_card": "Nappe gl.dcosynth Warm Pad One veloutée, attaque lente (gl.* natif)",
         },
     ],
     "lead_melody": [
         {
-            "id": "gl.pluck:pluck",
-            "plugin": "gl.pluck",
+            "id": "gl.string:lead",
+            "plugin": "gl.string",
+            "preset": "Nylon",
             "gl_role": "pluck",
             "theme": "organic",
-            "centroid_hz": 1850.0,
+            "centroid_hz": 702.0,
             "attack_ms": 4.0,
             "role_score": 0.87,
-            "comfort_score": 0.93,
+            "comfort_score": 0.94,
             "bark_24": _make_bark_profile([(7, 0.7), (10, 1.0), (13, 0.65)]),
-            "timbre_card": "Pluck gl.pluck organique précis, attaque courte sèche, clair (gl.* natif)",
+            "timbre_card": "Pluck gl.string Nylon organique chaud, attaque courte naturelle (gl.* natif)",
         },
         {
-            "id": "gl.fm:bell",
-            "plugin": "gl.fm",
-            "gl_role": "bell",
+            "id": "gl.dcosynth:lead",
+            "plugin": "gl.dcosynth",
+            "preset": "Night Arp",
+            "gl_role": "lead",
             "theme": "synthetic",
-            "centroid_hz": 2150.0,
-            "attack_ms": 3.0,
+            "centroid_hz": 995.0,
+            "attack_ms": 6.0,
             "role_score": 0.86,
-            "comfort_score": 0.91,
+            "comfort_score": 0.92,
             "bark_24": _make_bark_profile([(8, 0.7), (11, 1.0), (14, 0.6)]),
-            "timbre_card": "Cloche FM gl.fm sombre cristalline (LPF insert), attaque franche (gl.* natif)",
+            "timbre_card": "Lead/Arp gl.dcosynth Night Arp sombre maîtrisé (gl.* natif)",
         },
         {
             "id": "gl.analog:lead",
             "plugin": "gl.analog",
+            "preset": "Glass Pluck",
             "gl_role": "lead",
             "theme": "hybrid",
-            "centroid_hz": 1950.0,
+            "centroid_hz": 592.0,
             "attack_ms": 16.0,
             "role_score": 0.86,
             "comfort_score": 0.92,
             "bark_24": _make_bark_profile([(7, 0.6), (10, 0.95), (12, 0.75)]),
-            "timbre_card": "Lead gl.analog expressif, attaque souple, présence médium propre (gl.* natif)",
+            "timbre_card": "Lead gl.analog Glass Pluck souple, présence médium propre (gl.* natif)",
         },
     ],
 }
@@ -1111,37 +1120,231 @@ def _load_sqlite_candidates(
     return by_role
 
 
-def _build_gl_synth_pool(roles: list[str], valence: float, mix_profile: str = "trap_rap") -> dict[str, list[dict[str, Any]]]:
-    pool: dict[str, list[dict[str, Any]]] = {r: [] for r in roles}
-    # v3.2 TimbralCohesion : archétype calibré par (profil, rôle, valence) en priorité
-    from gl_dsl import resolve_archetype
-    arch_map = {}
-    _PERC_GL_DEFAULTS = {
-        "kick": ("gl.kick", 95.0, 4.0, _make_bark_profile([(0, 1.0), (1, 0.85), (2, 0.35)]), "Kick natif gl.kick punchy, sub propre (gl.* natif)"),
-        "snare_clap": ("gl.snare", 1800.0, 5.0, _make_bark_profile([(6, 0.7), (10, 1.0), (14, 0.65)]), "Snare natif gl.snare sec et précis (gl.* natif)"),
-        "hihat_perc": ("gl.hat", 6500.0, 2.0, _make_bark_profile([(16, 0.7), (19, 1.0), (22, 0.75)]), "Hi-Hat natif gl.hat net, attaque courte (gl.* natif)"),
+def _bark_profile_for_centroid(cent: float) -> list[float]:
+    """Construit un profil Bark 24 approximatif centré sur `spectral_centroid_hz`."""
+    if cent < 180.0:
+        return _make_bark_profile([(0, 1.0), (1, 0.8), (2, 0.35)])
+    if cent < 450.0:
+        return _make_bark_profile([(1, 0.8), (3, 1.0), (5, 0.55)])
+    if cent < 950.0:
+        return _make_bark_profile([(3, 0.75), (5, 1.0), (7, 0.6)])
+    if cent < 2000.0:
+        return _make_bark_profile([(5, 0.65), (8, 1.0), (11, 0.55)])
+    return _make_bark_profile([(8, 0.6), (12, 1.0), (15, 0.6)])
+
+
+def _load_synth_presets_from_db(
+    db_path: str | None,
+    roles: list[str],
+    valence: float,
+) -> dict[str, list[dict[str, Any]]]:
+    """Charge les vrais presets indexés de la table `synth_presets` (CLAP 512-d, centroïde, tags).
+    Exclut Init/Gated/bruits stridents et trie les synthés organiques/soustractifs en priorité."""
+    out: dict[str, list[dict[str, Any]]] = {r: [] for r in roles}
+    if not db_path:
+        return out
+    abs_db = os.path.abspath(os.path.expanduser(str(db_path)))
+    if not os.path.isfile(abs_db):
+        return out
+    try:
+        conn = sqlite3.connect(abs_db)
+        has_tab = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='synth_presets'"
+        ).fetchone()
+        if not has_tab:
+            conn.close()
+            return out
+        rows = conn.execute(
+            "SELECT plugin_id, preset_name, category, spectral_centroid_hz, "
+            "brightness_band, inharmonicity, tags, clap_embedding "
+            "FROM synth_presets "
+            "WHERE LOWER(preset_name) NOT LIKE '%init%' "
+            "AND LOWER(preset_name) NOT LIKE '%gated%'"
+        ).fetchall()
+        conn.close()
+    except Exception:
+        return out
+
+    _ORGANIC_PLUGINS = frozenset({"gl.keys", "gl.string", "gl.twinstring", "gl.plucker", "gl.flex", "gl.fingerbass"})
+    _WARM_SYNTH_PLUGINS = frozenset({"gl.dcosynth", "gl.warmsynth", "gl.analog", "gl.twinva", "gl.wavetable"})
+    _HARSH_NOISE_TOKS = ("laser", "scream", "siren", "noise", "zap", "squelch", "dirty", "glitch")
+    _PERC_PLUGIN_MAP = {
+        "kick": ("gl.kick", "gl.kicksculpt", "gl.sweepkick"),
+        "snare_clap": ("gl.snare", "gl.clap"),
+        "hihat_perc": ("gl.hat", "gl.membranepad"),
     }
-    role_map = {"bass_sub": "bass", "chord_keys": "chords", "pad_atmosphere": "chords", "lead_melody": "lead"}
-    for role in roles:
-        if role in _PERC_GL_DEFAULTS:
-            plug, cent, att, bark, card = _PERC_GL_DEFAULTS[role]
-            pool[role].append({
-                "id": f"{plug}:{role}",
+
+    voice_cache: dict[tuple[str, str], Any] = {}
+    for plug, pname, cat, cent_v, bband, inharm_v, tags_s, clap_blob in rows:
+        if not plug or not pname or plug not in SYNTH_REGISTRY or plug == "gl.sampler":
+            continue
+        pname_l = str(pname).lower()
+        tags_l = f"{plug} {pname} {tags_s or ''}".lower()
+        cent = float(cent_v or 1200.0)
+        inharm = float(inharm_v or 0.0)
+        cvec = None
+        if clap_blob and len(clap_blob) == 512 * 4:
+            try:
+                cvec = np.frombuffer(clap_blob, dtype=np.float32).copy()
+            except Exception:
+                cvec = None
+        is_harsh_name = any(tok in pname_l for tok in _HARSH_NOISE_TOKS)
+        theme = "organic" if plug in _ORGANIC_PLUGINS else ("synthetic" if plug in _WARM_SYNTH_PLUGINS else "hybrid")
+        warm_bonus = 0.07 if plug in _ORGANIC_PLUGINS else (0.04 if plug in _WARM_SYNTH_PLUGINS else 0.0)
+        if valence < -0.2:
+            if plug in ("gl.additive", "gl.wavetable", "gl.plasma", "gl.pixeltone"):
+                warm_bonus -= 0.14
+            if "choir" in pname_l:
+                warm_bonus -= 0.08
+            if any(k in pname_l for k in ("warm", "velvet", "polar", "soft", "nylon", "tine", "felt", "night")):
+                warm_bonus += 0.06
+        if inharm > 0.28:
+            warm_bonus -= 0.08
+        if cent > 3200.0 and valence < -0.2:
+            warm_bonus -= 0.10
+
+        for role in roles:
+            if role in _PERC_PLUGIN_MAP:
+                if plug not in _PERC_PLUGIN_MAP[role]:
+                    continue
+                att_ms = 2.0 if role == "hihat_perc" else 5.0
+                gl_role = role
+                matched = True
+            elif is_harsh_name or str(cat or "") == "Drums":
+                matched = False
+            elif role == "bass_sub":
+                matched = (
+                    plug in ("gl.acid", "gl.stepbass", "gl.fingerbass")
+                    or any(k in tags_l for k in ("bass", "sub", "reese", "808", "finger"))
+                    or (str(bband or "") in ("sub", "bass") and cent < 420.0)
+                )
+                att_ms = 5.0
+                gl_role = "bass"
+            elif role == "chord_keys":
+                matched = (
+                    not any(k in pname_l for k in ("bass", "drum", "kick", "snare", "hat"))
+                    and cent <= 3400.0
+                    and (
+                        plug in ("gl.keys", "gl.flex", "gl.string", "gl.warmsynth", "gl.dcosynth", "gl.analog", "gl.twinstring")
+                        or any(k in tags_l for k in ("piano", "keys", "rhodes", "chord", "organ", "brass", "strings", "warm", "pad", "soft", "tine"))
+                    )
+                )
+                att_ms = 24.0
+                gl_role = "chords"
+            elif role == "pad_atmosphere":
+                matched = (
+                    not any(k in pname_l for k in ("bass", "drum", "kick", "snare", "hat", "staccato"))
+                    and cent <= 3200.0
+                    and (
+                        any(k in tags_l for k in ("pad", "string", "choir", "warm", "velvet", "ambient", "polar", "brass", "breath", "bowed", "pipe", "swell", "soft", "glass", "folk"))
+                        or plug in ("gl.dcosynth", "gl.warmsynth", "gl.analog", "gl.twinva", "gl.wavetable", "gl.string", "gl.twinstring")
+                    )
+                )
+                att_ms = 220.0
+                gl_role = "pad"
+            elif role == "lead_melody":
+                matched = (
+                    not any(k in pname_l for k in ("bass", "drum", "kick", "snare", "hat", "pad one", "velvet pad"))
+                    and cent <= 4500.0
+                    and (
+                        plug in ("gl.string", "gl.plucker", "gl.pluck", "gl.twinstring", "gl.analog", "gl.dcosynth", "gl.warmsynth", "gl.keys", "gl.fm", "gl.flex")
+                        or any(k in tags_l for k in ("lead", "pluck", "bell", "harp", "nylon", "guitar", "piano", "brass", "arp", "sitar", "zither", "reed", "pipe", "fiddle", "cello"))
+                    )
+                )
+                att_ms = 8.0
+                gl_role = "lead"
+            else:
+                matched = False
+            if not matched:
+                continue
+
+            role_sc = round(max(0.55, min(0.96, 0.85 + warm_bonus)), 4)
+            comf_sc = round(max(0.60, min(0.96, 0.92 - max(0.0, (cent - 2500.0) / 4000.0) * 0.20)), 4)
+            vk = (plug, gl_role)
+            voice = voice_cache.get(vk)
+            if voice is None:
+                voice = synth_voice(plug, gl_role, valence=valence)
+                voice_cache[vk] = voice
+            out[role].append({
+                "id": f"{plug}:{pname}",
                 "role": role,
                 "source_type": "gridline_native",
                 "plugin": plug,
+                "preset": pname,
                 "filepath": None,
-                "playable_chromatically": False,
+                "playable_chromatically": role not in _PERC_PLUGIN_MAP,
                 "recommended_fine_tune_ct": 0,
-                "theme": "synthetic",
-                "role_score": 0.85,
-                "comfort_score": 0.92,
-                "attack_ms": att,
-                "centroid_hz": cent,
-                "timbre_card": card,
-                "bark_24": bark,
-                "_clap_vec": None,
+                "theme": theme,
+                "role_score": role_sc,
+                "comfort_score": comf_sc,
+                "attack_ms": att_ms,
+                "centroid_hz": round(cent, 1),
+                "inharmonicity": round(inharm, 4),
+                "tags": str(tags_s or ""),
+                "timbre_card": f"{plug} '{pname}' ({bband or 'mid'}, {int(cent)} Hz)",
+                "bark_24": _bark_profile_for_centroid(cent),
+                "gl_dsl_hint": {
+                    "plugin": plug,
+                    "role": gl_role,
+                    "cutoff_hz": voice.cutoff_hz,
+                    "needs_insert_lpf": voice.needs_insert_lpf,
+                },
+                "_clap_vec": cvec,
             })
+
+    for role in roles:
+        out[role].sort(key=lambda x: x["role_score"] * 0.6 + x["comfort_score"] * 0.4, reverse=True)
+    return out
+
+
+def _build_gl_synth_pool(
+    roles: list[str],
+    valence: float,
+    mix_profile: str = "trap_rap",
+    db_path: str | None = None,
+) -> dict[str, list[dict[str, Any]]]:
+    pool: dict[str, list[dict[str, Any]]] = {r: [] for r in roles}
+    db_presets = _load_synth_presets_from_db(db_path, roles, valence=valence)
+    seen_per_role: dict[str, set[tuple[str, str]]] = {r: set() for r in roles}
+    for role in roles:
+        for item in db_presets.get(role, []):
+            key = (str(item.get("plugin") or ""), str(item.get("preset") or ""))
+            if key not in seen_per_role[role]:
+                seen_per_role[role].add(key)
+                pool[role].append(item)
+
+    # v3.2 TimbralCohesion : archétype calibré par (profil, rôle, valence) en priorité/repli
+    from gl_dsl import resolve_archetype
+    arch_map = {}
+    _PERC_GL_DEFAULTS = {
+        "kick": ("gl.kick", "Deep 808", 95.0, 4.0, _make_bark_profile([(0, 1.0), (1, 0.85), (2, 0.35)]), "Kick natif gl.kick punchy, sub propre (gl.* natif)"),
+        "snare_clap": ("gl.snare", "Tight", 1800.0, 5.0, _make_bark_profile([(6, 0.7), (10, 1.0), (14, 0.65)]), "Snare natif gl.snare sec et précis (gl.* natif)"),
+        "hihat_perc": ("gl.hat", "Closed", 6500.0, 2.0, _make_bark_profile([(16, 0.7), (19, 1.0), (22, 0.75)]), "Hi-Hat natif gl.hat net, attaque courte (gl.* natif)"),
+    }
+    role_map = {"bass_sub": "bass", "chord_keys": "chords", "pad_atmosphere": "pad", "lead_melody": "lead"}
+    for role in roles:
+        if role in _PERC_GL_DEFAULTS:
+            plug, def_preset, cent, att, bark, card = _PERC_GL_DEFAULTS[role]
+            if (plug, def_preset) not in seen_per_role[role]:
+                seen_per_role[role].add((plug, def_preset))
+                pool[role].append({
+                    "id": f"{plug}:{role}",
+                    "role": role,
+                    "source_type": "gridline_native",
+                    "plugin": plug,
+                    "preset": def_preset,
+                    "filepath": None,
+                    "playable_chromatically": False,
+                    "recommended_fine_tune_ct": 0,
+                    "theme": "synthetic",
+                    "role_score": 0.85,
+                    "comfort_score": 0.92,
+                    "attack_ms": att,
+                    "centroid_hz": cent,
+                    "timbre_card": card,
+                    "bark_24": bark,
+                    "_clap_vec": None,
+                })
             continue
         arch_map[role] = resolve_archetype(mix_profile, role_map.get(role, role), valence=valence)
     for role in roles:
@@ -1150,49 +1353,61 @@ def _build_gl_synth_pool(roles: list[str], valence: float, mix_profile: str = "t
         arch_entry = arch_map.get(role)
         # Jamais injecter gl.sampler (sans fichier) dans le pool de synthés natifs
         if arch_entry and arch_entry["plugin"] in SYNTH_REGISTRY and arch_entry["plugin"] != "gl.sampler":
-            gl_role = {"bass": "bass", "chords": "chords", "lead": "lead"}.get(role_map.get(role, role), "lead")
-            ap = arch_entry["params"]
-            voice = synth_voice(
-                arch_entry["plugin"], gl_role, valence=valence,
-                cutoff_hz=float(ap.get("cutoff_hz")) if ap.get("cutoff_hz") else None,
-                attack_ms=float(ap.get("attack_ms")) if ap.get("attack_ms") else None,
-                release_ms=float(ap.get("release_ms")) if ap.get("release_ms") else None,
-                glide_ms=float(ap.get("glide_ms")) if ap.get("glide_ms") else None,
-                vibrato_delay_ms=float(ap.get("vibrato_delay_ms", 220.0)),
-            )
-            item = {
-                "id": f"arch:{mix_profile}:{role}",
-                "role": role,
-                "source_type": "gridline_native",
-                "plugin": arch_entry["plugin"],
-                "filepath": None,
-                "playable_chromatically": True,
-                "recommended_fine_tune_ct": 0,
-                "theme": "synthetic",
-                "role_score": 0.9,
-                "comfort_score": (0.9 if float(ap.get("attack_ms", 3.0)) >= 2.0
-                                  and float(ap.get("release_ms", 120.0)) >= 60.0
-                                  and float(ap.get("cutoff_hz", 6500.0)) <= 9000.0 else 0.6),
-                "attack_ms": ap.get("attack_ms", 3.0),
-                "centroid_hz": ap.get("cutoff_hz", 6500.0),
-                "timbre_card": f"archetype {mix_profile}/{role}",
-                "bark_24": _make_bark_profile([(3, 0.8), (5, 0.9), (7, 0.6)]),
-                "gl_dsl_hint": {
+            preset_nm = str(arch_entry.get("preset") or "")
+            if not preset_nm and role == "bass_sub" and arch_entry["plugin"] == "gl.analog":
+                preset_nm = "Rubber Bass"
+            if preset_nm and (arch_entry["plugin"], preset_nm) not in seen_per_role[role]:
+                seen_per_role[role].add((arch_entry["plugin"], preset_nm))
+                gl_role = {"bass": "bass", "chords": "chords", "pad": "pad", "lead": "lead"}.get(role_map.get(role, role), "lead")
+                ap = arch_entry["params"]
+                voice = synth_voice(
+                    arch_entry["plugin"], gl_role, valence=valence,
+                    cutoff_hz=float(ap.get("cutoff_hz")) if ap.get("cutoff_hz") else None,
+                    attack_ms=float(ap.get("attack_ms")) if ap.get("attack_ms") else None,
+                    release_ms=float(ap.get("release_ms")) if ap.get("release_ms") else None,
+                    glide_ms=float(ap.get("glide_ms")) if ap.get("glide_ms") else None,
+                    vibrato_delay_ms=float(ap.get("vibrato_delay_ms", 220.0)),
+                )
+                item = {
+                    "id": f"arch:{mix_profile}:{role}",
+                    "role": role,
+                    "source_type": "gridline_native",
                     "plugin": arch_entry["plugin"],
-                    "role": gl_role,
-                    "cutoff_hz": voice.cutoff_hz,
-                    "needs_insert_lpf": voice.needs_insert_lpf,
-                    "archetype_params": ap,
-                },
-                "_clap_vec": None,
-            }
-            pool[role].append(item)
+                    "preset": preset_nm,
+                    "filepath": None,
+                    "playable_chromatically": True,
+                    "recommended_fine_tune_ct": 0,
+                    "theme": "synthetic",
+                    "role_score": 0.9,
+                    "comfort_score": (0.9 if float(ap.get("attack_ms", 3.0)) >= 2.0
+                                      and float(ap.get("release_ms", 120.0)) >= 60.0
+                                      and float(ap.get("cutoff_hz", 6500.0)) <= 9000.0 else 0.6),
+                    "attack_ms": ap.get("attack_ms", 3.0),
+                    "centroid_hz": ap.get("cutoff_hz", 6500.0),
+                    "timbre_card": f"archetype {mix_profile}/{role} ({preset_nm})",
+                    "bark_24": _make_bark_profile([(3, 0.8), (5, 0.9), (7, 0.6)]),
+                    "gl_dsl_hint": {
+                        "plugin": arch_entry["plugin"],
+                        "role": gl_role,
+                        "cutoff_hz": voice.cutoff_hz,
+                        "needs_insert_lpf": voice.needs_insert_lpf,
+                        "archetype_params": ap,
+                    },
+                    "_clap_vec": None,
+                }
+                pool[role].append(item)
         for tpl in _GL_SYNTH_CANDIDATES.get(role, []):
             plugin = tpl["plugin"]
-            if plugin not in SYNTH_REGISTRY:
+            preset_nm = str(tpl.get("preset") or ("Rubber Bass" if plugin == "gl.analog" and role == "bass_sub" else ""))
+            if plugin not in SYNTH_REGISTRY or (role != "bass_sub" and not preset_nm):
                 continue
+            if (plugin, preset_nm) in seen_per_role[role]:
+                continue
+            seen_per_role[role].add((plugin, preset_nm))
             voice = synth_voice(plugin, tpl["gl_role"], valence=valence)
             item = dict(tpl)
+            if preset_nm:
+                item["preset"] = preset_nm
             item["role"] = role
             item["source_type"] = "gridline_native"
             item["filepath"] = None
@@ -1409,6 +1624,8 @@ def palette_slots_to_blueprint_tracks(chosen: list[dict[str, Any]], mixer_start:
             tr["sample_path"] = str(fp)
         if it.get("plugin"):
             tr["plugin"] = str(it["plugin"])
+        if it.get("preset"):
+            tr["preset"] = str(it["preset"])
         mr = it.get("midi_root")
         if is_sample and mr is not None:
             tr["root_note"] = int(mr)
@@ -1601,7 +1818,11 @@ def propose_palettes(
         + sum(selection_trace["pleasantness_excluded"].values())
     )
 
-    synth_pool = _build_gl_synth_pool(eff_roles, valence=valence, mix_profile=str(mix_profile or "trap_rap")) if allow_gl_synths else {r: [] for r in eff_roles}
+    synth_pool = (
+        _build_gl_synth_pool(eff_roles, valence=valence, mix_profile=str(mix_profile or "trap_rap"), db_path=db_path)
+        if allow_gl_synths
+        else {r: [] for r in eff_roles}
+    )
 
     # v3.1 ASSET-05 + P1-4 (audit rap_ombre_134) : diagnostic de couverture — on ne bascule sur
     # un synthé natif gl.* que si AUCUN sample propre ne survit aux gates (avant : < 3, ce qui
@@ -1667,11 +1888,15 @@ def propose_palettes(
             ),
             reverse=True,
         )
-        greedy_pool[role] = c_list[:20]
+        # Conserver a la fois les meilleurs samples et les meilleurs presets synth_presets
+        smp_top = [c for c in c_list if c.get("source_type") in ("sample", "project_sample")][:16]
+        syn_top = [c for c in c_list if c.get("source_type") == "gridline_native"][:16]
+        greedy_pool[role] = smp_top + syn_top
 
     def _greedy_select(pref_theme: str, lam_overlap_eff: float) -> tuple[list[dict[str, Any]], list[str]]:
         chosen_l: list[dict[str, Any]] = []
         missing_l: list[str] = []
+        used_plugin_presets: set[tuple[str, str]] = set()
         for role in ordered_roles:
             cands = greedy_pool.get(role, [])
             if not cands:
@@ -1681,19 +1906,24 @@ def propose_palettes(
             best_val = -1e9
             for cand in cands:
                 is_used = cand["id"] in used_ids_per_role[role]
+                pp_key = (str(cand.get("plugin") or ""), str(cand.get("preset") or "")) if cand.get("source_type") == "gridline_native" and cand.get("preset") else None
+                dup_preset_pen = 0.60 if (pp_key and pp_key in used_plugin_presets) else 0.0
                 is_sample = cand["source_type"] in ("sample", "project_sample")
                 policy_tier = str(cand.get("_policy_tier") or "neutral")
                 policy_bonus = float(cand.get("_policy_bonus") or 0.0) if is_sample else 0.0
                 sample_healthy = is_sample and policy_tier in ("preferred", "neutral") and bool(cand.get("_range_ok", True))
 
                 # Diversity bonus across palettes (jamais de pénalité contre un vrai sample sain verrouillé)
-                div_pen = 0.22 if (is_used and len(cands) > 1 and not (user_locked and sample_healthy)) else 0.0
-                theme_bonus = 0.08 if cand.get("theme") == pref_theme else 0.0
-                # F8 + priorité absolue aux vrais samples enregistrés (`samples/`):
-                # un vrai sample sain (policy preferred/neutral + F3 valide + pleasantness PASS/FIX)
-                # prime TOUJOURS sur un synthé gl.* artificiel. Les gl.* restent le repli propre
-                # uniquement lorsqu'aucun vrai sample sain n'existe pour ce rôle.
-                if sample_healthy:
+                div_pen = 0.25 if (is_used and len(cands) > 1 and not (user_locked and sample_healthy)) else 0.0
+                theme_bonus = 0.10 if cand.get("theme") == pref_theme else 0.0
+                if (
+                    pref_theme in ("synthetic", "hybrid")
+                    and not user_locked
+                    and not is_sample
+                    and role in ("pad_atmosphere", "lead_melody")
+                ):
+                    theme_bonus += 0.30
+                elif sample_healthy:
                     theme_bonus += 0.28 if (user_locked or pref_theme == "organic") else 0.22
 
                 mood_pen = 0.0
@@ -1712,7 +1942,7 @@ def propose_palettes(
                 trial_items = chosen_l + [cand]
                 trial_score, _ = _score_palette(trial_items, ev, mood_vec, lam_overlap=lam_overlap_eff)
                 val = (
-                    trial_score + theme_bonus + policy_bonus + intent_bonus - div_pen
+                    trial_score + theme_bonus + policy_bonus + intent_bonus - div_pen - dup_preset_pen
                     - loop_bpm_penalty(cand, target_bpm, bpm_tolerance) - mood_pen
                 )
                 if val > best_val:
@@ -1720,6 +1950,8 @@ def propose_palettes(
                     best_cand = cand
             if best_cand is not None:
                 chosen_l.append(best_cand)
+                if best_cand.get("source_type") == "gridline_native" and best_cand.get("preset"):
+                    used_plugin_presets.add((str(best_cand.get("plugin") or ""), str(best_cand.get("preset") or "")))
         return chosen_l, missing_l
 
     # v4.3 (D1) : `palette_strategy` (ou l'intention textuelle) oriente le thème préféré en tête de liste
@@ -1791,6 +2023,7 @@ def propose_palettes(
                 "role": it["role"],
                 "source_type": it["source_type"],
                 "plugin": it["plugin"],
+                **({"preset": it["preset"]} if it.get("preset") else {}),
                 "filepath": it.get("filepath"),
                 "category": it.get("category"),
                 "sample_nature": it.get("sample_nature"),
@@ -1913,6 +2146,11 @@ def propose_palettes(
             ]
 
         out_payload["candidate_pool"] = {role: _pool_for_role(role) for role in eff_roles}
+        out_payload["synth_pool"] = {
+            role: [{k: v for k, v in c.items() if not k.startswith("_") and k != "bark_24"}
+                   for c in synth_pool.get(role, [])]
+            for role in eff_roles
+        }
     return out_payload
 
 

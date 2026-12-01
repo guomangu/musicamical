@@ -1,0 +1,8 @@
+// @meta 128 D:minor trap_rap V=-0.55 T=0.68 E=0.75 D=0.72 form=I4-V8-C8-V8-O4 dur=60s seed=4207 intent="dark melodic trap piano strings 808 moody rap"
+kit("trap_half", {var: 2, hats: "rolls"})
+transition("before:chorus", "drum_fill_and_riser", {style: "snare_roll"})
+$chords: sectionGrid({default: "Dm7 Bbmaj7 Gm7 Am7"}).gain(0.62)
+$pad: sectionGrid({default: "Dm7 Bbmaj7 Gm7 Am7"}).gain(0.44).in("intro,chorus,outro")
+$arp: arp("0 _ ~ ~ 2 _ ~ ~ 1 _ ~ ~ 3 _ ~ ~", 4).slow(4).gain(0.30).in("verse,chorus")
+$bass: bassline("<1 _ ~ 1 ~ 1 _ ~>", {mode: "root", glide: 45}).slow(2).in("verse,chorus")
+$lead: deg("0 _ _ ~ 3 _ 2 ~ 0 _ ~ ~ 2 _ 4 _ 3 _ 2 _ 0 _ ~ ~", 4).slow(4).gain(0.56).only("chorus")

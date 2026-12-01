@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -215,13 +216,18 @@ def write_handoff(project_dir: str, report: dict[str, Any]) -> str:
         if isinstance(ms, dict) and "errors" in ms
         else ""
     )
-    master_line = (
-        "master=renders/master.wav"
-        if report.get("master")
-        else ("master=STALE (ancien fichier present, rendu non effectue)"
-              if report.get("master_stale")
-              else "master=n/a (gridline absent ou auto_master off)")
-    )
+    comp_rep = report.get("compile_song") or {}
+    rnd_rep = report.get("render") or {}
+    if report.get("master"):
+        master_line = "master=renders/master.wav"
+    elif report.get("master_stale"):
+        master_line = "master=STALE (ancien fichier present, rendu non effectue)"
+    elif comp_rep and not comp_rep.get("ok"):
+        master_line = f"master=COMPILE_ERR ({comp_rep.get('stage') or comp_rep.get('rc') or 'failed'})"
+    elif rnd_rep and not rnd_rep.get("ok"):
+        master_line = f"master=RENDER_GATE_FAIL (rc={rnd_rep.get('rc', '?')})"
+    else:
+        master_line = "master=n/a (gridline absent ou auto_master off)"
     lines = [
         f"HANDOFF v4 {os.path.basename(proj)}",
         f"strudel=composition.strudel#{sha} seed={report.get('seed', '?')}",
@@ -1030,6 +1036,92 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
                 return top_same_tier[slot_h % len(top_same_tier)]
             return top_same_tier[0]
 
+        synth_pool: dict[str, list[dict[str, Any]]] = res.get("synth_pool") or {}
+        used_synth_presets: set[tuple[str, str]] = set()
+        eff_intent_l = str(intent or bp.get("intent") or "").lower()
+        eff_prof_l = str(prof or "trap_rap").lower()
+
+        def _pick_sfz_for_track(slot_role: str, track_key: str) -> str | None:
+            """Sélectionne une vraie banque SFZ multi-samplée (`headroom-piano` / `jRhodes3c`)
+            pour `chords`/`keys`/`piano` quand aucun verrou Samples/ utilisateur n'est actif."""
+            if user_locked or slot_role not in ("chord_keys", "lead_melody"):
+                return None
+            is_keys_role = slot_role == "chord_keys" or any(k in track_key for k in ("chord", "piano", "key", "rhodes"))
+            wants_pure_synth = (
+                any(w in eff_intent_l for w in ("synth", "drone", "electronic", "edm", "acid"))
+                and not any(w in eff_intent_l for w in ("piano", "rhodes", "keys", "epiano", "boombap", "jazz", "soul", "lofi"))
+            )
+            if not is_keys_role or wants_pure_synth:
+                return None
+            try:
+                from sfz_render import python_sfz_available
+            except Exception:
+                return None
+            sfz_root = os.path.join(ROOT, "soundbanks", "sfz")
+            rhodes = os.path.join(sfz_root, "jRhodes3c", "jRhodes3c-looped-flac-sfz", "_jRhodes-stereo-looped.sfz")
+            intimate = os.path.join(sfz_root, "headroom-piano", "Intimate Piano.sfz")
+            clean_p = os.path.join(sfz_root, "headroom-piano", "Headroom Piano Clean.sfz")
+            if any(w in eff_intent_l for w in ("rhodes", "epiano", "soul", "soulful", "jazz", "lofi", "boombap")) or eff_prof_l in ("lofi_chill", "jazz_acoustic"):
+                order = (rhodes, intimate, clean_p)
+            elif valence < -0.2 or any(w in eff_intent_l for w in ("intimate", "dark", "moody", "sad", "sombre", "trap", "rap")):
+                order = (intimate, clean_p, rhodes)
+            else:
+                order = (clean_p, intimate, rhodes)
+            for cand_sfz in order:
+                if python_sfz_available(cand_sfz):
+                    return cand_sfz
+            return None
+
+        def _pick_unique_synth_preset(slot_role: str, track_key: str) -> dict[str, Any]:
+            """Sélectionne un preset indexé unique dans `synth_pool` (jamais deux pistes sur le même)."""
+            from gl_dsl import SUBTRACTIVE_SYNTH_PLUGINS
+            cands = list(synth_pool.get(slot_role) or [])
+            eff_toks = set(re.findall(r"[a-zàâäéèêëîïôöùûüç]+", eff_intent_l))
+            scored: list[tuple[float, dict[str, Any]]] = []
+            for c in cands:
+                plug = str(c.get("plugin") or "")
+                preset = str(c.get("preset") or "")
+                if not plug or not preset:
+                    continue
+                if (plug, preset) in used_synth_presets:
+                    continue
+                if "init" in preset.lower() or "gated" in preset.lower():
+                    continue
+                sc = float(c.get("role_score", 0.7)) * 0.50 + float(c.get("comfort_score", 0.8)) * 0.30
+                sc += float(c.get("intent_match") or 0.0)
+                tags_l = f"{plug} {preset} {c.get('tags') or ''} {c.get('timbre_card') or ''}".lower()
+                # Match lexical fin sur intention + préférences genre
+                tag_words = set(re.findall(r"[a-z0-9]+", tags_l))
+                sc += 0.06 * min(4, len(eff_toks & tag_words))
+                if track_key in ("arp", "counter") and any(w in tags_l for w in ("arp", "pluck", "nylon", "harp", "pick")):
+                    sc += 0.14
+                elif track_key == "pad" and any(w in tags_l for w in ("pad", "string", "warm", "velvet", "polar", "breath")):
+                    sc += 0.14
+                elif track_key == "lead" and any(w in tags_l for w in ("lead", "pluck", "bell", "brass", "nylon", "glass")):
+                    sc += 0.12
+                if valence < -0.2 and plug in ("gl.additive", "gl.wavetable", "gl.plasma", "gl.pixeltone"):
+                    sc -= 0.18
+                if valence >= 0.0 and any(w in tags_l for w in ("rhodes", "tine", "warm", "piano", "acoustic")):
+                    sc += 0.10
+                scored.append((sc, c))
+            if scored:
+                scored.sort(key=lambda pair: -pair[0])
+                top_n = [c for _s, c in scored[: min(3, len(scored))]]
+                if proj_seed and len(top_n) > 1:
+                    h_idx = int(hashlib.sha256(f"{proj_seed}:{track_key}:{slot_role}".encode("utf-8")).hexdigest()[:8], 16)
+                    chosen_p = top_n[h_idx % len(top_n)]
+                else:
+                    chosen_p = top_n[0]
+                plug = str(chosen_p["plugin"])
+                preset = str(chosen_p["preset"])
+                used_synth_presets.add((plug, preset))
+                params = dict((chosen_p.get("gl_dsl_hint") or {}).get("archetype_params") or {})
+                if slot_role in TONAL_SLOTS and plug not in SUBTRACTIVE_SYNTH_PLUGINS:
+                    from sample_fit_guard import _soft_tonal_params
+                    params = _soft_tonal_params(slot_role, params, valence=valence, plugin=plug, has_preset=True)
+                return {"plugin": plug, "preset": preset, "params": params}
+            return pick_gl_plugin(track_key, prof, valence)
+
         for tr in bp.get("tracks", []):
             role = str(tr.get("role") or "")
             if role == "vocals":
@@ -1038,6 +1130,16 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
             slot_role = _SLOT_FOR.get(key, role)
             slot = role_to_slot.get(slot_role)
             chosen_slot = slot
+
+            # 0. Banque SFZ multi-samplée réelle en priorité pour accords piano/Rhodes
+            sfz_pick = _pick_sfz_for_track(slot_role, key)
+            if sfz_pick:
+                tr["source_type"] = "sfz"
+                tr["sfz_path"] = sfz_pick
+                tr["plugin"] = "sfz_render"
+                for stale_k in ("preset", "plugin_params", "sample_path", "root_note", "fine_tune_ct", "multizone"):
+                    tr.pop(stale_k, None)
+                continue
 
             # F6 + variété déterministe par seed : éviter le partage de fichier (perc != hihat)
             # et varier proprement les kits (kick/snare/808/hats) entre 2 morceaux de seeds différents
@@ -1094,7 +1196,7 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
                 else:
                     rn = chosen_slot.get("midi_root")
                 if rn is None:
-                    pg = pick_gl_plugin(key, prof, valence)
+                    pg = _pick_unique_synth_preset(slot_role, key)
                     tr["source_type"] = "gridline_native"
                     tr["plugin"] = pg["plugin"]
                     if pg.get("preset"):
@@ -1144,7 +1246,7 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
                 if chosen_slot.get("centroid_hz") is not None:
                     used_centroids[key] = float(chosen_slot["centroid_hz"])
             else:
-                pg = pick_gl_plugin(key, prof, valence)
+                pg = _pick_unique_synth_preset(slot_role, key)
                 tr["source_type"] = "gridline_native"
                 tr["plugin"] = pg["plugin"]
                 if pg.get("preset"):
@@ -1171,7 +1273,10 @@ def _resolve_palette(proj: str, bp: dict, palette_id: str, intent: str = "",
 
         n_samples = sum(
             1 for tr in (bp.get("tracks") or [])
-            if isinstance(tr, dict) and tr.get("source_type") in ("sample", "loop") and tr.get("sample_path")
+            if isinstance(tr, dict) and (
+                (tr.get("source_type") in ("sample", "loop") and tr.get("sample_path"))
+                or (tr.get("source_type") == "sfz" and tr.get("sfz_path"))
+            )
         )
         safety_rep = summarize_musical_safety(
             bp, catalog_path=cat_path, notes_by_track=notes_by_track or None, project_dir=proj
@@ -1379,21 +1484,79 @@ def compose_project(project_dir: str, strudel_code: str, palette_id: str = "auto
             report["handoff"] = write_handoff(proj, report)
             return report
     if auto_master and report.get("ok"):
+        # Fast 8-bar probe mixage via math_mix_solver -> gain_staging_overrides.json avant build complet
+        bp_full_path = os.path.join(proj, "song_blueprint.json")
+        bp_meta: dict[str, Any] = {}
+        if os.path.isfile(bp_full_path):
+            try:
+                with open(bp_full_path, encoding="utf-8") as fh:
+                    bp_meta = json.load(fh) or {}
+            except Exception:
+                bp_meta = {}
+        eff_prof = str(bp_meta.get("mix_profile") or bp_meta.get("genre") or "trap_rap")
+        eff_ev = bp_meta.get("emotion_vector") or {}
+        try:
+            from math_mix_solver import solve_probe_and_write_overrides
+            report["probe_mix"] = solve_probe_and_write_overrides(
+                proj,
+                mix_profile=eff_prof,
+                bpm=float(bp_meta.get("bpm") or 120.0),
+                valence=float(eff_ev.get("valence", 0.0)),
+                energy=float(eff_ev.get("energy", 0.7)),
+                depth=float(eff_ev.get("depth", 0.5)),
+            )
+        except Exception as exc_pm:
+            report["probe_mix"] = {"ok": False, "error": str(exc_pm)[:180]}
+
         compile_song = os.path.join(SCRIPTS, "compile_song.py")
         proc = subprocess.run([sys.executable, compile_song, proj], capture_output=True, text=True, timeout=900)
         try:
             crep = json.loads(proc.stdout)
-            report["compile_song"] = {"ok": crep.get("ok"), "stage": crep.get("stage")}
+            report["compile_song"] = {
+                "ok": crep.get("ok"),
+                "stage": crep.get("stage"),
+                "rc": proc.returncode,
+            }
         except Exception:
-            report["compile_song"] = {"ok": proc.returncode == 0, "rc": proc.returncode, "stderr_tail": proc.stderr[-200:]}
+            report["compile_song"] = {
+                "ok": proc.returncode == 0,
+                "rc": proc.returncode,
+                "stderr_tail": (proc.stderr or proc.stdout or "")[-220:],
+            }
         if shutil.which("gridline") and report["compile_song"].get("ok"):
             ra = os.path.join(SCRIPTS, "render_and_audit.py")
-            rproc = subprocess.run([sys.executable, ra, os.path.join(proj, "projet.gridline"),
-                                    "-o", os.path.join(proj, "renders", "master.wav"), "--mp3"],
-                                   capture_output=True, text=True, timeout=1800)
-            master = os.path.join(proj, "renders", "master.wav") if rproc.returncode == 0 else None
-            report["render"] = {"ok": rproc.returncode == 0}
-            if master:
+            sec_counts: dict[str, int] = {}
+            sec_parts: list[str] = []
+            for s in (report.get("sections") or []):
+                if not isinstance(s, dict):
+                    continue
+                nm = str(s.get("name") or "Sec").strip() or "Sec"
+                sec_counts[nm] = sec_counts.get(nm, 0) + 1
+                label = f"{nm}{sec_counts[nm]}" if nm in ("verse", "chorus") else nm
+                b0 = int(s.get("start_bar", 0)) + 1
+                b1 = b0 + max(1, int(s.get("bars", 4))) - 1
+                sec_parts.append(f"{label}:{b0}-{b1}")
+            secs_spec = ",".join(sec_parts)
+            ra_cmd = [
+                sys.executable, ra, os.path.join(proj, "projet.gridline"),
+                "-o", os.path.join(proj, "renders", "master.wav"),
+                "--profile", eff_prof,
+                "--mp3", "--auto-fix", "--max-passes", "2", "--no-neural",
+            ]
+            if os.path.isfile(bp_full_path):
+                ra_cmd.extend(["--blueprint", bp_full_path])
+            if secs_spec:
+                ra_cmd.extend(["--sections", secs_spec])
+            rproc = subprocess.run(ra_cmd, capture_output=True, text=True, timeout=1800)
+            master_wav = os.path.join(proj, "renders", "master.wav")
+            master = master_wav if (rproc.returncode == 0 and os.path.isfile(master_wav)) else None
+            report["render"] = {
+                "ok": rproc.returncode == 0,
+                "rc": rproc.returncode,
+                "wav_exists": os.path.isfile(master_wav),
+                "stderr_tail": (rproc.stderr or "")[-220:] if rproc.returncode != 0 else "",
+            }
+            if os.path.isfile(master_wav):
                 try:
                     from bottom_up_analyzer import run_bottom_up_loop
                     bu_post = run_bottom_up_loop(proj, auto_fix=False, max_iterations=1, write_report=True)

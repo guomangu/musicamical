@@ -1,0 +1,36 @@
+{
+  "base_midi": 60,
+  "zones": [
+    [
+      48,
+      53
+    ],
+    [
+      54,
+      58
+    ]
+  ],
+  "src_mtime": 1796154061.003093,
+  "entries": [
+    {
+      "wav_path": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/jrhodes_warm_pad_C4_r60_48_58/jrhodes_warm_pad_C4_zone1_midi50.wav",
+      "zone": [
+        48,
+        53
+      ],
+      "base_midi": 50,
+      "shift_from_source_st": -10.0,
+      "tuning_ct": 0.6
+    },
+    {
+      "wav_path": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/multizone/jrhodes_warm_pad_C4_r60_48_58/jrhodes_warm_pad_C4_zone2_midi56.wav",
+      "zone": [
+        54,
+        58
+      ],
+      "base_midi": 56,
+      "shift_from_source_st": -4.0,
+      "tuning_ct": -0.9
+    }
+  ]
+}

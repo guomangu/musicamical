@@ -18,7 +18,7 @@ kit("trap_half", {var: 2, hats: "rolls"})
 transition("before:chorus", "drum_fill_and_riser", {style: "snare_roll"})
 $chords: sectionGrid({default: "Cm7 Abmaj7 Fm7 G7", bridge: "Abmaj7 Ebmaj7 Fm7 G7"}).slow(2).gain(0.68)
 $pad: sectionGrid({default: "Cm7 Abmaj7 Fm7 G7", bridge: "Abmaj7 Ebmaj7 Fm7 G7"}).slow(2).gain(0.42).in("intro,chorus,bridge,outro")
-$arp: arp("0 ~ 2 ~ 1 ~ 3 ~", 4).slow(2).gain(0.40).in("verse,chorus,bridge")
+$arp: arp("0 ~ 2 ~ 2 ~ 0 ~", 4).gain(0.40).in("verse,chorus,bridge")
 $bass: bassline("<1 _ ~ 1 ~ 1 _ ~>", {mode: "root", glide: 45}).slow(2).in("verse,chorus")
 $lead: deg("0 _ _ ~ 3 _ 2 ~ 0 _ ~ ~ 2 _ 4 _ 3 _ 2 _ 0 _ ~ ~", 4).slow(4).gain(0.58).only("chorus")
 ```

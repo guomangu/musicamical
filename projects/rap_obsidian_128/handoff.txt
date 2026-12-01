@@ -1,0 +1,13 @@
+HANDOFF v4 rap_obsidian_128
+strudel=composition.strudel#6618e1c88f seed=4208
+bridge_ok=True tracks=10 notes=1583
+sections=intro,verse,chorus,verse,bridge,chorus,outro
+eval_passed=True compile_passed=True fc_passed=True
+guards={"bass_register_clamped":0,"bass_root_locked":104,"lead_apex_clamped":0,"chords_revoiced":260,"mono_onset_dedup":0,"lead_phrases_transposed":0,"lead_peaks_compressed":0,"octave_folds_breaking_gap_fill":0,"lead_phrase_transposed_by_track":{"lead":0},"chord_symbols_expanded":382,"legato_808":{"legato_extended":27,"glide_marked":13}}
+preflight=PASS gf=1.0 sw=1.0 rest=0.231 bad_leaps=0 (0 rendu: scripts/preflight_strudel_gate.py <projet>)
+palette=palette_C samples=10/7 rej=77 FALLBACK_GATE=WARN () theme=hybrid clap=OFF(dsp_fallback) safety=0err/3warn
+sound_guard=FIXED pad->jrhodes_warm_p(repitch_hard(|d|max=12>7)) arp->jrhodes_G4.wav(repitch_hard(|d|max=9>7)) bass->sxj_808_4_clea(repitch_soft(|d|max=7>5)) l…
+BU=PASS(4/4,fix=0)
+score_ir=score_ir.json plan=arrangement_plan.json haps=composition.strudel.haps.json
+master=renders/master.wav
+next: studio_refine(delta_json=...) ou strudel_patch={{"replace_track":"lead","code":"..."}}

@@ -173,11 +173,18 @@ def check_render_workers(studio: str = ROOT) -> dict:
     vst3_dirs = [p for p in ("/usr/lib/vst3", "/usr/local/lib/vst3",
                              os.path.expanduser("~/.vst3"), os.path.expanduser("~/.clap"))
                  if os.path.isdir(p)]
+    try:
+        from sfz_render import python_sfz_available
+        py_sfz = bool(python_sfz_available())
+    except Exception:
+        py_sfz = False
     return {
         "sfizz_render": sfizz,
         "sfizz_available": bool(sfizz),
+        "python_sfz_available": py_sfz,
         "vst_host": vst_host,
         "vst3_dirs": vst3_dirs,
+        "vst_host_available": bool(vst_host),
         "vst_available": bool(vst_host or vst3_dirs),
     }
 
@@ -194,13 +201,24 @@ def main() -> int:
     rc = 0
     if not args.skip_render_workers:
         workers = check_render_workers(studio)
-        sfizz_label = ("OK " + workers["sfizz_render"]) if workers.get("sfizz_render") else "ABSENT (repli SFZ natif/SFZ-synth)"
-        vhost = workers.get("vst_host") or ", ".join(workers.get("vst3_dirs") or []) or None
-        vst_label = ("OK " + vhost) if workers.get("vst_available") and vhost else "ABSENT (repli niveau 2/5)"
+        if workers.get("sfizz_render"):
+            sfizz_label = "OK " + str(workers["sfizz_render"])
+        elif workers.get("python_sfz_available"):
+            sfizz_label = "ABSENT (moteur SFZ Python multi-samplé ACTIF)"
+        else:
+            sfizz_label = "ABSENT (repli SFZ natif/SFZ-synth)"
+        vhost = workers.get("vst_host")
+        vdirs = ", ".join(workers.get("vst3_dirs") or [])
+        if vhost:
+            vst_label = "OK " + str(vhost)
+        elif vdirs:
+            vst_label = f"ABSENT (hôte CLI absent ; greffons présents dans {vdirs})"
+        else:
+            vst_label = "ABSENT (repli niveau 2/5)"
         print("Workers de rendu Phase 9 : "
               f"sfizz_render={sfizz_label}, "
               f"vst_host={vst_label}")
-        if not workers["sfizz_available"]:
+        if not workers["sfizz_available"] and not workers.get("python_sfz_available"):
             print("  → installer sfizz (paquet sfizz / release sfizz_render, BSD-2-Clause) pour le rendu SFZ multi-samplé (Lot 2)")
     if not args.skip_blueprint:
         try:

@@ -1,0 +1,449 @@
+{
+  "converged": true,
+  "solve_time_ms": 2429.4,
+  "mix_profile": "trap_rap",
+  "tracks": {
+    "chords": {
+      "gain_trim_db": 6.0,
+      "volume_auto": 1.0,
+      "pan": 0.0,
+      "stereo_width": 1.5,
+      "eq_bands": [
+        {
+          "band": 1,
+          "type": "hpf",
+          "freq_hz": 140.6
+        },
+        {
+          "band": 3,
+          "type": "peak",
+          "freq_hz": 280.0,
+          "gain_db": -2.03,
+          "q": 1.2
+        },
+        {
+          "band": 4,
+          "type": "peak",
+          "freq_hz": 1825.7,
+          "gain_db": 0.07,
+          "q": 1.6
+        },
+        {
+          "band": 6,
+          "type": "high_shelf",
+          "freq_hz": 7500.0,
+          "gain_db": -1.8
+        }
+      ],
+      "fx_room_send": 0.162,
+      "fx_hall_send": 0.341
+    },
+    "pad": {
+      "gain_trim_db": 0.0,
+      "volume_auto": 0.8,
+      "pan": 0.0,
+      "stereo_width": 1.5,
+      "eq_bands": [
+        {
+          "band": 1,
+          "type": "hpf",
+          "freq_hz": 147.0
+        },
+        {
+          "band": 3,
+          "type": "peak",
+          "freq_hz": 280.0,
+          "gain_db": -0.95,
+          "q": 1.2
+        },
+        {
+          "band": 4,
+          "type": "peak",
+          "freq_hz": 1799.8,
+          "gain_db": -0.02,
+          "q": 1.6
+        },
+        {
+          "band": 6,
+          "type": "high_shelf",
+          "freq_hz": 7500.0,
+          "gain_db": -1.21
+        }
+      ],
+      "fx_room_send": 0.162,
+      "fx_hall_send": 0.341
+    },
+    "arp": {
+      "gain_trim_db": 0.0,
+      "volume_auto": 0.8,
+      "pan": 0.0,
+      "stereo_width": 1.5,
+      "eq_bands": [
+        {
+          "band": 1,
+          "type": "hpf",
+          "freq_hz": 60.0
+        },
+        {
+          "band": 3,
+          "type": "peak",
+          "freq_hz": 280.0,
+          "gain_db": -1.98,
+          "q": 1.2
+        },
+        {
+          "band": 4,
+          "type": "peak",
+          "freq_hz": 1799.5,
+          "gain_db": -0.0,
+          "q": 1.6
+        },
+        {
+          "band": 6,
+          "type": "high_shelf",
+          "freq_hz": 7500.0,
+          "gain_db": -1.87
+        }
+      ],
+      "fx_room_send": 0.162,
+      "fx_hall_send": 0.341
+    },
+    "bass": {
+      "gain_trim_db": -5.15,
+      "volume_auto": 0.59485,
+      "pan": 0.0,
+      "stereo_width": 1.0,
+      "eq_bands": [
+        {
+          "band": 1,
+          "type": "hpf",
+          "freq_hz": 24.0
+        },
+        {
+          "band": 3,
+          "type": "peak",
+          "freq_hz": 280.0,
+          "gain_db": -2.8,
+          "q": 1.2
+        },
+        {
+          "band": 4,
+          "type": "peak",
+          "freq_hz": 1421.3,
+          "gain_db": -1.65,
+          "q": 1.6
+        },
+        {
+          "band": 6,
+          "type": "high_shelf",
+          "freq_hz": 7500.0,
+          "gain_db": 2.0
+        }
+      ],
+      "fx_room_send": 0.07,
+      "fx_hall_send": 0.147
+    },
+    "lead": {
+      "gain_trim_db": -9.0,
+      "volume_auto": 0.47653,
+      "pan": 0.0,
+      "stereo_width": 1.5,
+      "eq_bands": [
+        {
+          "band": 1,
+          "type": "hpf",
+          "freq_hz": 60.1
+        },
+        {
+          "band": 3,
+          "type": "peak",
+          "freq_hz": 280.0,
+          "gain_db": 1.5,
+          "q": 1.2
+        },
+        {
+          "band": 4,
+          "type": "peak",
+          "freq_hz": 2045.3,
+          "gain_db": -3.01,
+          "q": 1.6
+        },
+        {
+          "band": 6,
+          "type": "high_shelf",
+          "freq_hz": 7500.0,
+          "gain_db": 2.0
+        }
+      ],
+      "fx_room_send": 0.07,
+      "fx_hall_send": 0.147
+    },
+    "kick": {
+      "gain_trim_db": 5.15,
+      "volume_auto": 1.0,
+      "pan": 0.0,
+      "stereo_width": 1.5,
+      "eq_bands": [
+        {
+          "band": 1,
+          "type": "hpf",
+          "freq_hz": 60.0
+        },
+        {
+          "band": 3,
+          "type": "peak",
+          "freq_hz": 280.0,
+          "gain_db": -2.74,
+          "q": 1.2
+        },
+        {
+          "band": 4,
+          "type": "peak",
+          "freq_hz": 1596.9,
+          "gain_db": -0.45,
+          "q": 1.6
+        },
+        {
+          "band": 6,
+          "type": "high_shelf",
+          "freq_hz": 7500.0,
+          "gain_db": -2.41
+        }
+      ],
+      "fx_room_send": 0.162,
+      "fx_hall_send": 0.341
+    },
+    "snare": {
+      "gain_trim_db": 0.0,
+      "volume_auto": 0.8,
+      "pan": 0.0,
+      "stereo_width": 1.5,
+      "eq_bands": [
+        {
+          "band": 1,
+          "type": "hpf",
+          "freq_hz": 108.2
+        },
+        {
+          "band": 3,
+          "type": "peak",
+          "freq_hz": 280.0,
+          "gain_db": 0.14,
+          "q": 1.2
+        },
+        {
+          "band": 4,
+          "type": "peak",
+          "freq_hz": 1014.2,
+          "gain_db": -1.05,
+          "q": 1.6
+        },
+        {
+          "band": 6,
+          "type": "high_shelf",
+          "freq_hz": 7500.0,
+          "gain_db": 0.3
+        }
+      ],
+      "fx_room_send": 0.162,
+      "fx_hall_send": 0.341
+    },
+    "hihat": {
+      "gain_trim_db": 0.0,
+      "volume_auto": 0.8,
+      "pan": 0.0,
+      "stereo_width": 1.5,
+      "eq_bands": [
+        {
+          "band": 1,
+          "type": "hpf",
+          "freq_hz": 120.0
+        },
+        {
+          "band": 3,
+          "type": "peak",
+          "freq_hz": 280.0,
+          "gain_db": 0.29,
+          "q": 1.2
+        },
+        {
+          "band": 4,
+          "type": "peak",
+          "freq_hz": 803.3,
+          "gain_db": 0.48,
+          "q": 1.6
+        },
+        {
+          "band": 6,
+          "type": "high_shelf",
+          "freq_hz": 7500.0,
+          "gain_db": -4.0
+        }
+      ],
+      "fx_room_send": 0.162,
+      "fx_hall_send": 0.341
+    },
+    "openhat": {
+      "gain_trim_db": 0.0,
+      "volume_auto": 0.8,
+      "pan": 0.0,
+      "stereo_width": 1.116,
+      "eq_bands": [
+        {
+          "band": 1,
+          "type": "hpf",
+          "freq_hz": 120.1
+        },
+        {
+          "band": 3,
+          "type": "peak",
+          "freq_hz": 280.0,
+          "gain_db": 0.02,
+          "q": 1.2
+        },
+        {
+          "band": 4,
+          "type": "peak",
+          "freq_hz": 3500.0,
+          "gain_db": -0.16,
+          "q": 1.6
+        },
+        {
+          "band": 6,
+          "type": "high_shelf",
+          "freq_hz": 7500.0,
+          "gain_db": -1.29
+        }
+      ],
+      "fx_room_send": 0.07,
+      "fx_hall_send": 0.147
+    },
+    "perc": {
+      "gain_trim_db": 0.0,
+      "volume_auto": 0.8,
+      "pan": 0.0,
+      "stereo_width": 1.5,
+      "eq_bands": [
+        {
+          "band": 1,
+          "type": "hpf",
+          "freq_hz": 120.0
+        },
+        {
+          "band": 3,
+          "type": "peak",
+          "freq_hz": 280.0,
+          "gain_db": 0.01,
+          "q": 1.2
+        },
+        {
+          "band": 4,
+          "type": "peak",
+          "freq_hz": 1796.5,
+          "gain_db": 0.11,
+          "q": 1.6
+        },
+        {
+          "band": 6,
+          "type": "high_shelf",
+          "freq_hz": 7500.0,
+          "gain_db": 0.15
+        }
+      ],
+      "fx_room_send": 0.162,
+      "fx_hall_send": 0.341
+    }
+  },
+  "buses": {
+    "sidechain_kick_to_bass": {
+      "ratio": 5.6,
+      "threshold_db": -15.0,
+      "release_ms": 56.0,
+      "attack_ms": 2.0,
+      "depth_max": 0.535,
+      "release_tempo_s": 0.1172,
+      "release_tempo_ms": 117.2,
+      "genre": "trap_rap",
+      "ducking": "kick_envelope_driven"
+    },
+    "mid_side_bands": {
+      "low_hz": 140.0,
+      "W_low": 0.0,
+      "mid_band_hz": [
+        140.0,
+        2500.0
+      ],
+      "W_mid": [
+        0.7,
+        1.0
+      ],
+      "high_hz": 2500.0,
+      "W_high": [
+        1.05,
+        1.3
+      ]
+    },
+    "master_limiter": {
+      "gain_db": 5.48,
+      "ceiling_db": -1.2
+    }
+  },
+  "dynamic_processing": {
+    "sidechain_kick_to_bass": {
+      "ratio": 5.6,
+      "threshold_db": -15.0,
+      "release_ms": 56.0,
+      "attack_ms": 2.0,
+      "depth_max": 0.535,
+      "release_tempo_s": 0.1172,
+      "release_tempo_ms": 117.2,
+      "genre": "trap_rap",
+      "ducking": "kick_envelope_driven"
+    },
+    "low_band_mono_hz": 140.0,
+    "mid_side_bands": {
+      "low_hz": 140.0,
+      "W_low": 0.0,
+      "mid_band_hz": [
+        140.0,
+        2500.0
+      ],
+      "W_mid": [
+        0.7,
+        1.0
+      ],
+      "high_hz": 2500.0,
+      "W_high": [
+        1.05,
+        1.3
+      ]
+    },
+    "transient_shaping": {
+      "openhat": {
+        "crest_shift_db": -3.0,
+        "target_crest_db": 10.5
+      }
+    },
+    "target_crest_db": 10.5
+  },
+  "predicted_metrics": {
+    "lufs": -12.61,
+    "true_peak_dbtp": -1.2,
+    "lead_vs_harmony_db": 8.82,
+    "mono_folddown_loss_db": 0.09,
+    "stereo_balance_db": 0.0,
+    "corridor_score": 0.0,
+    "min_short_term_plr_db": 16.77
+  },
+  "saturated_tracks_for_swap": [
+    {
+      "track": "lead",
+      "reason": "solver_bound_saturation",
+      "residual": 140.1103
+    }
+  ],
+  "residual": {
+    "corridor_loss": 33.46909,
+    "objective": 378.79842
+  }
+}

@@ -1,0 +1,455 @@
+{
+  "title": "rap_obsidian_128",
+  "genre": "trap_rap",
+  "mix_profile": "trap_rap",
+  "has_drums": true,
+  "seed": 4208,
+  "emotion_vector": {
+    "valence": -0.55,
+    "tension": 0.65,
+    "energy": 0.72,
+    "depth": 0.75
+  },
+  "intent": "dark moody melodic rap piano keys 808 trap atmospheric pad warm sub pluck",
+  "bpm": 128.0,
+  "time_signature": {
+    "numerator": 4,
+    "denominator": 4
+  },
+  "key": "D",
+  "harmonic_core": {
+    "key": "D",
+    "mode": "minor",
+    "progression_bars": 1,
+    "chord_progression": [
+      {
+        "bar": 1,
+        "symbol": "Dm7",
+        "bass_midi": 38,
+        "voicing_midi": [
+          62,
+          65,
+          69
+        ]
+      },
+      {
+        "bar": 2,
+        "symbol": "Bbmaj7",
+        "bass_midi": 46,
+        "voicing_midi": [
+          70,
+          73,
+          77
+        ]
+      },
+      {
+        "bar": 3,
+        "symbol": "Gm7",
+        "bass_midi": 43,
+        "voicing_midi": [
+          67,
+          70,
+          74
+        ]
+      },
+      {
+        "bar": 4,
+        "symbol": "Am7",
+        "bass_midi": 45,
+        "voicing_midi": [
+          69,
+          72,
+          76
+        ]
+      },
+      {
+        "bar": 5,
+        "symbol": "C",
+        "bass_midi": 36,
+        "voicing_midi": [
+          60,
+          63,
+          67
+        ]
+      }
+    ],
+    "motif_cell": {
+      "intervals_from_tonic": [
+        0,
+        3,
+        7
+      ],
+      "rhythm_beats": [
+        0,
+        2
+      ],
+      "apex_midi": 67
+    },
+    "phrase_plan": "A-A'-A''-B",
+    "section_progressions": {
+      "intro": [
+        "i7",
+        "bVImaj7",
+        "iv7",
+        "v7"
+      ],
+      "verse": [
+        "i7",
+        "bVImaj7",
+        "iv7",
+        "v7"
+      ],
+      "chorus": [
+        "i7",
+        "bVImaj7",
+        "iv7",
+        "v7"
+      ],
+      "bridge": [
+        "bVImaj7",
+        "bVII",
+        "i7",
+        "v7"
+      ],
+      "outro": [
+        "i7",
+        "bVImaj7",
+        "iv7",
+        "v7"
+      ]
+    }
+  },
+  "structure": [
+    {
+      "section": "intro",
+      "start_bar": 1,
+      "bars": 4,
+      "energy": 0.463
+    },
+    {
+      "section": "verse",
+      "start_bar": 5,
+      "bars": 16,
+      "energy": 0.562
+    },
+    {
+      "section": "chorus",
+      "start_bar": 21,
+      "bars": 8,
+      "energy": 0.72
+    },
+    {
+      "section": "verse",
+      "start_bar": 29,
+      "bars": 16,
+      "energy": 0.562
+    },
+    {
+      "section": "bridge",
+      "start_bar": 45,
+      "bars": 4,
+      "energy": 0.641
+    },
+    {
+      "section": "chorus",
+      "start_bar": 49,
+      "bars": 12,
+      "energy": 0.72
+    },
+    {
+      "section": "outro",
+      "start_bar": 61,
+      "bars": 4,
+      "energy": 0.443
+    }
+  ],
+  "tracks": [
+    {
+      "name": "chords",
+      "role": "chords",
+      "source_type": "sfz",
+      "plugin": "sfz_render",
+      "mixer_track": 1,
+      "archetype": "trap_rap:chords",
+      "sfz_path": "/home/gamo/Bureau/musicamical/soundbanks/sfz/headroom-piano/Intimate Piano.sfz"
+    },
+    {
+      "name": "pad",
+      "role": "chords",
+      "source_type": "sample",
+      "plugin": "gl.sampler",
+      "mixer_track": 2,
+      "archetype": "trap_rap:pad",
+      "sample_path": "/home/gamo/Bureau/musicamical/samples/oneshots/pad/jrhodes_warm_pad_C4.wav",
+      "root_note": 60,
+      "multizone": true,
+      "fine_tune_ct": -1,
+      "plugin_params": {
+        "cutoff_hz": 6500.0,
+        "attack_ms": 8.0,
+        "release_ms": 1000.0
+      }
+    },
+    {
+      "name": "arp",
+      "role": "counter",
+      "source_type": "sample",
+      "plugin": "gl.sampler",
+      "mixer_track": 3,
+      "archetype": "trap_rap:counter",
+      "sample_path": "/home/gamo/Bureau/musicamical/samples/oneshots/piano/jrhodes_G4.wav",
+      "root_note": 67,
+      "fine_tune_ct": 2,
+      "plugin_params": {
+        "cutoff_hz": 9000.0,
+        "attack_ms": 6.0,
+        "release_ms": 160.0
+      }
+    },
+    {
+      "name": "bass",
+      "role": "bass",
+      "source_type": "sample",
+      "plugin": "gl.sampler",
+      "mixer_track": 4,
+      "archetype": "trap_rap:bass",
+      "sample_path": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/sxj_808_4_clean_oct38.wav",
+      "root_note": 38,
+      "fine_tune_ct": -14,
+      "plugin_params": {
+        "attack_ms": 2.0,
+        "release_ms": 120.0
+      }
+    },
+    {
+      "name": "lead",
+      "role": "lead",
+      "source_type": "sample",
+      "plugin": "gl.sampler",
+      "mixer_track": 5,
+      "archetype": "trap_rap:lead",
+      "sample_path": "/home/gamo/Bureau/musicamical/projects/rap_obsidian_128/derived_samples/headroom_piano_F3_oct65.wav",
+      "root_note": 65,
+      "fine_tune_ct": -3,
+      "plugin_params": {
+        "cutoff_hz": 9000.0,
+        "attack_ms": 6.0,
+        "release_ms": 300.0
+      }
+    },
+    {
+      "name": "kick",
+      "role": "drums",
+      "source_type": "sample",
+      "plugin": "gl.sampler",
+      "mixer_track": 6,
+      "archetype": "trap_rap:kick",
+      "sample_path": "/home/gamo/Bureau/musicamical/samples/kick/glorkglunk_-_kick_3_clean.wav",
+      "root_note": 36,
+      "fine_tune_ct": -3
+    },
+    {
+      "name": "snare",
+      "role": "drums",
+      "source_type": "sample",
+      "plugin": "gl.sampler",
+      "mixer_track": 7,
+      "archetype": "trap_rap:snare",
+      "sample_path": "/home/gamo/Bureau/musicamical/samples/clap/nm_-_boring_clap_clean.wav",
+      "root_note": 38,
+      "fine_tune_ct": 0
+    },
+    {
+      "name": "hihat",
+      "role": "drums",
+      "source_type": "sample",
+      "plugin": "gl.sampler",
+      "mixer_track": 8,
+      "archetype": "trap_rap:hihat",
+      "sample_path": "/home/gamo/Bureau/musicamical/samples/hat/hh_batwing_clean.wav",
+      "root_note": 42,
+      "fine_tune_ct": 0
+    },
+    {
+      "name": "open_hat",
+      "role": "drums",
+      "source_type": "sample",
+      "plugin": "gl.sampler",
+      "mixer_track": 9,
+      "archetype": "trap_rap:hihat",
+      "sample_path": "/home/gamo/Bureau/musicamical/samples/open_hat/MZ Open Hat [Suge].wav",
+      "root_note": 46,
+      "fine_tune_ct": 0
+    },
+    {
+      "name": "perc",
+      "role": "drums",
+      "source_type": "sample",
+      "plugin": "gl.sampler",
+      "mixer_track": 10,
+      "archetype": "trap_rap:perc",
+      "sample_path": "/home/gamo/Bureau/musicamical/samples/oneshots/perc/perc_wood_plugg.wav",
+      "root_note": 37,
+      "fine_tune_ct": 0
+    }
+  ],
+  "palette": {
+    "palette_id": "palette_C",
+    "score": 0.5494,
+    "quality_score": 0.5999,
+    "composite_score": {
+      "score": 0.5494,
+      "s_intent": 0.5751,
+      "s_coherence": 0.35,
+      "s_coverage": 0.8403,
+      "p_fallback": 0.0,
+      "clap_off": false
+    },
+    "intent_score": 0.5751,
+    "intent": "dark moody melodic rap piano keys 808 trap atmospheric pad warm sub pluck",
+    "clap_coverage": 0.2857,
+    "clap_off": true,
+    "sample_ratio": 0.714,
+    "theme": "hybrid",
+    "n_samples": 10,
+    "n_tracks_with_available_samples": 7,
+    "sample_coverage_ratio": 1.429,
+    "fallback_gate": "WARN",
+    "fallback_tracks": [],
+    "total_coverage_ratio": 1.0,
+    "melodic_real_timbre_ratio": 1.0,
+    "native_gl_fallback_ratio": 0.0,
+    "selection_trace": {
+      "mode": "db",
+      "user_samples_locked": false,
+      "roles": {},
+      "policy_excluded": {
+        "chord_keys": 3,
+        "pad_atmosphere": 3,
+        "lead_melody": 3,
+        "bass_sub": 0,
+        "kick": 29,
+        "snare_clap": 0,
+        "hihat_perc": 0
+      },
+      "range_excluded": {
+        "chord_keys": 6,
+        "pad_atmosphere": 12,
+        "lead_melody": 16,
+        "bass_sub": 0,
+        "kick": 0,
+        "snare_clap": 0,
+        "hihat_perc": 0
+      },
+      "pleasantness_excluded": {
+        "chord_keys": 0,
+        "pad_atmosphere": 5,
+        "lead_melody": 0,
+        "bass_sub": 0,
+        "kick": 0,
+        "snare_clap": 0,
+        "hihat_perc": 0
+      },
+      "gate_unmeasured": {
+        "chord_keys": 0,
+        "pad_atmosphere": 0,
+        "lead_melody": 0,
+        "bass_sub": 0,
+        "kick": 0,
+        "snare_clap": 0,
+        "hihat_perc": 0
+      },
+      "reason_counts": {
+        "chord_keys": {
+          "range:S_max": 6,
+          "policy:inharmonic_bell_or_fx interdit pour chord_keys (inh=0.25)": 2,
+          "policy:category=other déconseillée pour chord_keys": 1
+        },
+        "pad_atmosphere": {
+          "range:S_max": 12,
+          "policy:category=other déconseillée pour pad_atmosphere": 1,
+          "policy:inharmonic_bell_or_fx interdit pour pad_atmosphere (inh=0.25)": 2,
+          "pleasantness:crest=14.6dB > 14.5dB (trop claquant pour un rôle tonal)": 1,
+          "pleasantness:crest=16.1dB > 14.5dB (trop claquant pour un rôle tonal)": 1,
+          "pleasantness:crest=17.8dB > 14.5dB (trop claquant pour un rôle tonal)": 1,
+          "pleasantness:crest=15.5dB > 14.5dB (trop claquant pour un rôle tonal)": 1,
+          "pleasantness:crest=15.4dB > 14.5dB (trop claquant pour un rôle tonal)": 1
+        },
+        "lead_melody": {
+          "policy:inharmonic_bell_or_fx interdit pour lead_melody en mode sombre (valence=-0.55, inh=0.25) — lead métallique/électrique": 2,
+          "range:S_max": 16,
+          "policy:category=other déconseillée pour lead_melody": 1
+        },
+        "bass_sub": {},
+        "kick": {
+          "policy:taxonomy_lock(tonal_name_token(piano))": 6,
+          "policy:category=guitar interdite pour kick": 4,
+          "policy:taxonomy_lock(tonal_name_token(rhodes))": 2,
+          "policy:taxonomy_lock(tonal_name_token(bell))": 1,
+          "policy:category=open_hat interdite pour kick": 1,
+          "policy:taxonomy_lock(tonal_name_token(pad))": 5,
+          "policy:taxonomy_lock(tonal_name_token(stab))": 1,
+          "policy:category=bass interdite pour kick": 1,
+          "policy:category=vocal interdite pour kick": 4,
+          "policy:category=perc interdite pour kick": 1,
+          "policy:category=hat interdite pour kick": 1,
+          "policy:taxonomy_lock(tonal_name_token(vox))": 1,
+          "policy:category=clap interdite pour kick": 1
+        },
+        "snare_clap": {},
+        "hihat_perc": {}
+      },
+      "relaxation_tier": {
+        "chord_keys": 0,
+        "pad_atmosphere": 0,
+        "lead_melody": 0,
+        "bass_sub": 0,
+        "kick": 0,
+        "snare_clap": 2,
+        "hihat_perc": 0
+      },
+      "n_sample_candidates": {
+        "chord_keys": 13,
+        "pad_atmosphere": 7,
+        "lead_melody": 3,
+        "bass_sub": 3,
+        "kick": 3,
+        "snare_clap": 2,
+        "hihat_perc": 4
+      },
+      "total_excluded": 77
+    },
+    "timbre_coherence": {
+      "score": 0.35,
+      "max_bark_collision": 2.376418,
+      "pair_roughness": 0.0,
+      "notes": []
+    },
+    "project_samples_dir": null,
+    "user_samples_locked": false,
+    "sound_guard": {
+      "status": "WARN",
+      "n_fixed": 4,
+      "summary_line": "sound_guard=FIXED pad->jrhodes_warm_p(repitch_hard(|d|max=12>7)) arp->jrhodes_G4.wav(repitch_hard(|d|max=9>7)) bass->sxj_808_4_clea(repitch_soft(|d|max=7>5)) l…"
+    },
+    "musical_safety": {
+      "ok": true,
+      "errors": 0,
+      "warnings": 3,
+      "catalog": "/home/gamo/Bureau/musicamical/samples.db",
+      "catalog_missing": false
+    }
+  },
+  "auto_prepared": true,
+  "phrase_length_bars": 8,
+  "expression_defaults": {
+    "bass_808": {
+      "articulation": "glide_to_next",
+      "glide_ms": 60,
+      "climax_bars": [
+        4,
+        8
+      ]
+    }
+  }
+}

@@ -397,7 +397,9 @@ def sample_fallback_gate(
             continue
         key = str(tr.get("name") or tr.get("role") or "").lower()
         slot_role = slot_for.get(key, str(tr.get("role") or ""))
-        if tr.get("source_type") in ("sample", "loop") and tr.get("sample_path"):
+        if (tr.get("source_type") in ("sample", "loop") and tr.get("sample_path")) or (
+            tr.get("source_type") == "sfz" and tr.get("sfz_path")
+        ):
             n_samples += 1
         if role_avail.get(slot_role):
             avail_tracks.add(key)

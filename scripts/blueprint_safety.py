@@ -686,8 +686,11 @@ def blueprint_musical_safety_issues(
     except Exception:
         _floors = {}
     if _floors:
+        from gl_dsl import SUBTRACTIVE_SYNTH_PLUGINS
         for i, tr in enumerate(bp.get("tracks") or []):
             if not isinstance(tr, dict):
+                continue
+            if str(tr.get("source_type") or "") in ("", "gridline_native") and str(tr.get("plugin") or "") in SUBTRACTIVE_SYNTH_PLUGINS:
                 continue
             pp = tr.get("plugin_params")
             if not isinstance(pp, dict) or "cutoff_hz" not in pp:

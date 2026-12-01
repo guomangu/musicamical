@@ -54,14 +54,23 @@ def degree_table(key: str = "C", mode: str = "minor", base_octave: int = 4, max_
     return out
 
 
-def b2_safe_degrees(symbols, mode: str = "minor") -> dict:
+def b2_safe_degrees(symbols, mode: str = "minor", key: str = "C") -> dict:
     """Degrés (0..7) dont la pc n'est PAS à 1 demi-ton d'une pc de l'accord, par symbole,
     + intersection « sûr sur toute la grille ». Utilise `parse_chord_symbol` du pont (mêmes
     qualités d'accords que le prélude JS)."""
     import strudel_to_score_ir as st
-    from score_ir import SCALES
-    scale = SCALES.get(str(mode).lower(), SCALES["minor"])
-    deg_pcs = [scale[d % len(scale)] for d in range(8)]
+    from score_ir import SCALES, TONIC_TO_PC
+    eff_key = key
+    eff_mode = mode
+    if ":" in str(mode):
+        k_part, _, m_part = str(mode).partition(":")
+        if k_part.strip():
+            eff_key = k_part.strip()
+        if m_part.strip():
+            eff_mode = m_part.strip()
+    tonic_pc = TONIC_TO_PC.get(str(eff_key).upper(), 0)
+    scale = SCALES.get(str(eff_mode).lower(), SCALES["minor"])
+    deg_pcs = [(tonic_pc + scale[d % len(scale)]) % 12 for d in range(8)]
     per_chord: dict[str, dict] = {}
     for sym in symbols:
         parsed = st.parse_chord_symbol(str(sym))
@@ -76,7 +85,7 @@ def b2_safe_degrees(symbols, mode: str = "minor") -> dict:
     for entry in per_chord.values():
         s = set(entry["safe_degs"])
         all_safe = s if all_safe is None else (all_safe & s)
-    return {"mode": mode, "per_chord": per_chord, "safe_everywhere": sorted(all_safe or [])}
+    return {"key": str(eff_key).upper(), "mode": eff_mode, "per_chord": per_chord, "safe_everywhere": sorted(all_safe or [])}
 
 
 def slow_step(seq_len: int, slow_n: float = 1.0, beats_per_bar: float = 4.0) -> dict:
@@ -265,7 +274,8 @@ def main() -> int:
                     help="affiche le dictionnaire degrés <-> demi-tons et quitte")
     ap.add_argument("--safe-degrees", default="", metavar="\"Cm7 Abmaj7 ...\"",
                     help="affiche la table des degrés b2-safe par accord et quitte")
-    ap.add_argument("--mode", default="minor")
+    ap.add_argument("--mode", default="minor", help="mode ou KEY:mode (ex. minor ou D:minor)")
+    ap.add_argument("--key", default="C", help="tonique si non incluse dans --mode (ex. D)")
     args = ap.parse_args()
 
     if args.degrees:
@@ -273,7 +283,7 @@ def main() -> int:
         print(json.dumps(degree_table(key or "C", mode or args.mode), ensure_ascii=False, indent=2))
         return 0
     if args.safe_degrees:
-        print(json.dumps(b2_safe_degrees(args.safe_degrees.split(), mode=args.mode), ensure_ascii=False, indent=2))
+        print(json.dumps(b2_safe_degrees(args.safe_degrees.split(), mode=args.mode, key=args.key), ensure_ascii=False, indent=2))
         return 0
     if not args.project_dir:
         ap.print_help()

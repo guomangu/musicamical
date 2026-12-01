@@ -329,13 +329,14 @@ def enforce_bass_register(score_ir: "ScoreIR", lo: int = BASS_REGISTER_MIN, hi: 
                 seg = grid[cidx] if 0 <= cidx < len(grid) else (grid[0] if grid else {})
                 root_pc = int(seg.get("bass_pc", seg.get("root_pc", 0))) % 12
                 if p % 12 != root_pc:
-                    # plus petit t >= lo avec t % 12 == root_pc (lo=26 n'est PAS pc 0)
-                    target = lo + ((root_pc - lo) % 12)
-                    while target > hi:
-                        target -= 12
-                    if target != p:
-                        note.pitch = target
-                        report["root_locked"] += 1
+                    cands = [t for t in range(lo, hi + 1) if t % 12 == root_pc]
+                    if cands:
+                        above_floor = [c for c in cands if c >= 28]
+                        pool = above_floor or cands
+                        target = min(pool, key=lambda c: (abs(c - p), -c))
+                        if target != p:
+                            note.pitch = target
+                            report["root_locked"] += 1
     return report
 
 
@@ -779,7 +780,7 @@ def compile_score_ir_to_notes(
                         allowed_end = chord_end - guard_beats
                         if real_end > allowed_end + 1e-6:
                             real_end = max(real_start + 0.02, allowed_end)
-            if clampable and not is_glide and 0 <= cidx < len(grid) and cidx + 1 < len(grid):
+            if clampable and note.note_role != "anticipation" and not note.allow_bleed and not is_glide and 0 <= cidx < len(grid) and cidx + 1 < len(grid):
                 seg = grid[cidx]
                 nxt = grid[cidx + 1]
                 pc = int(note.pitch) % 12

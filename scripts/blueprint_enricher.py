@@ -144,8 +144,11 @@ def clamp_cutoff_lpf_floors(bp: dict[str, Any]) -> list[str]:
         floors = {}
     if not floors:
         return decisions
+    from gl_dsl import SUBTRACTIVE_SYNTH_PLUGINS
     for t in bp.get("tracks") or []:
         if not isinstance(t, dict):
+            continue
+        if str(t.get("source_type") or "") in ("", "gridline_native") and str(t.get("plugin") or "") in SUBTRACTIVE_SYNTH_PLUGINS:
             continue
         pp = t.get("plugin_params")
         if not isinstance(pp, dict) or "cutoff_hz" not in pp:

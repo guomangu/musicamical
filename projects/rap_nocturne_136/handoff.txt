@@ -1,0 +1,13 @@
+HANDOFF v4 rap_nocturne_136
+strudel=composition.strudel#4898ce4b07 seed=4208
+bridge_ok=True tracks=10 notes=1431
+sections=intro,verse,chorus,verse,bridge,chorus,outro
+eval_passed=True compile_passed=True fc_passed=True
+guards={"bass_register_clamped":0,"bass_root_locked":65,"lead_apex_clamped":0,"chords_revoiced":200,"mono_onset_dedup":0,"lead_phrases_transposed":0,"lead_peaks_compressed":0,"octave_folds_breaking_gap_fill":0,"lead_phrase_transposed_by_track":{"lead":0},"chord_symbols_expanded":416}
+preflight=PASS gf=1.0 sw=0.898 rest=0.384 bad_leaps=0 (0 rendu: scripts/preflight_strudel_gate.py <projet>)
+palette=palette_C samples=5/5 rej=56 theme=hybrid safety=0err/4warn
+sound_guard=FIXED snare->Steel Stab One(policy(synth),pleasantness_SWAP)
+BU=WARN(3/4,fix=0)
+score_ir=score_ir.json plan=arrangement_plan.json haps=composition.strudel.haps.json
+master=renders/master.wav
+next: studio_refine(delta_json=...) ou strudel_patch={{"replace_track":"lead","code":"..."}}

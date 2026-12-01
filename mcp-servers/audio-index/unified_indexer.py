@@ -276,16 +276,40 @@ def _load_mono(path: str, sr: int = ANALYSIS_SR) -> tuple[np.ndarray, int]:
 
 
 def estimate_f0(mono: np.ndarray, sr: int) -> tuple[float, float]:
-    """f0 + confiance tonale. Essentia PitchYinFFT > librosa pyin > autocorrélation NumPy.
+    """f0 + confiance tonale. librosa.yin (fmin=27 Hz pour 808) > Essentia PitchYinFFT > autocorrélation NumPy.
 
     Retourne (0.0, 0.0) si non tonal / confiance < seuil (échantillon percussif/atonal).
     """
     mono = np.asarray(mono, dtype=np.float32)
     if mono.size < int(0.05 * sr):
         return 0.0, 0.0
+    if _HAS_LIBROSA:
+        try:
+            frame_len = 4096
+            sig = np.pad(mono, (0, max(0, frame_len - mono.size))) if mono.size < frame_len else mono
+            f0_arr = _librosa.yin(
+                sig.astype(np.float64), fmin=27.0, fmax=1200.0, sr=sr,
+                frame_length=frame_len, hop_length=512,
+            )
+            rms = _librosa.feature.rms(y=sig, frame_length=frame_len, hop_length=512)[0]
+            mask = (rms >= float(np.max(rms)) * 0.20) & np.isfinite(f0_arr) & (f0_arr > 28.0) & (f0_arr < 1150.0)
+            valid = np.asarray(f0_arr)[mask]
+            if valid.size >= 2:
+                # Éviter le pitch-drop d'attaque (80 ms) sur les sons suffisamment longs
+                if mono.size > int(0.28 * sr):
+                    skip = min(valid.size // 3, int(0.08 * sr / 512))
+                    if valid[skip:].size >= 2:
+                        valid = valid[skip:]
+                f0_med = float(np.median(valid))
+                cents = 1200.0 * np.log2(np.maximum(valid, 1e-6) / max(f0_med, 1e-6))
+                mad_ct = float(np.median(np.abs(cents))) if valid.size else 600.0
+                conf = float(np.clip(1.0 - mad_ct / 300.0, 0.0, 1.0))
+                return f0_med, conf
+        except Exception:
+            pass
     if _HAS_ESSENTIA:
         try:
-            f0, conf = _es.PitchYinFFT()(mono, frameSize=2048, sampleRate=sr)
+            f0, conf = _es.PitchYinFFT(minFrequency=27.0, maxFrequency=1200.0)(mono, frameSize=4096, sampleRate=sr)
             f0 = np.asarray(f0, dtype=np.float64)
             conf = np.asarray(conf, dtype=np.float64)
             voiced = f0[conf > 0.0]
@@ -295,20 +319,9 @@ def estimate_f0(mono: np.ndarray, sr: int) -> tuple[float, float]:
                 return f0_med, conf_med
         except Exception:
             pass
-    if _HAS_LIBROSA:
-        try:
-            f0, voiced_flag, _ = _librosa.pyin(
-                mono.astype(np.float64), fmin=50.0, fmax=1000.0, sr=sr, frame_length=2048
-            )
-            v = np.asarray(f0)[np.asarray(voiced_flag, dtype=bool)]
-            v = v[np.isfinite(v) & (v > 0)]
-            if v.size:
-                return float(np.median(v)), float(min(1.0, 0.5 + 0.5 * float(np.mean(voiced_flag))))
-        except Exception:
-            pass
-    # Repli déterministe : autocorrélation sur fenêtres de 40 ms, médiane des f0 voiced.
-    frame = int(0.04 * sr)
-    hop = frame // 2
+    # Repli déterministe : autocorrélation sur fenêtres de 80 ms (>= 2 cycles @ 27 Hz), médiane des f0 voiced.
+    frame = int(0.08 * sr)
+    hop = max(1, frame // 2)
     f0s: list[float] = []
     confs: list[float] = []
     for start in range(0, max(1, mono.size - frame), hop):
@@ -321,7 +334,7 @@ def estimate_f0(mono: np.ndarray, sr: int) -> tuple[float, float]:
             continue
         ac = ac / ac[0]
         lo = max(1, int(sr / 1000.0))
-        hi = min(frame - 1, int(sr / 50.0))
+        hi = min(frame - 1, int(sr / 27.0))
         if hi <= lo:
             continue
         lag = lo + int(np.argmax(ac[lo:hi]))
@@ -957,12 +970,24 @@ def index_paths(conn: sqlite3.Connection, paths: list[str]) -> dict[str, int]:
     return {"indexed": indexed, "skipped": skipped, "total_files": len(files)}
 
 
+def prune_missing_assets(conn: sqlite3.Connection) -> dict[str, int]:
+    """Supprime les lignes `sound_assets` dont `file_path` n'existe plus sur disque."""
+    rows = conn.execute("SELECT asset_id, file_path FROM sound_assets").fetchall()
+    dead = [r["asset_id"] for r in rows if not r["file_path"] or not os.path.isfile(str(r["file_path"]))]
+    for aid in dead:
+        conn.execute("DELETE FROM sound_assets WHERE asset_id=?", (aid,))
+    if dead:
+        conn.commit()
+    return {"removed": len(dead), "remaining": len(rows) - len(dead)}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Indexeur unifié psychoacoustique -> samples.db")
     parser.add_argument("--db", default=DEFAULT_DB_PATH, help="chemin de samples.db (défaut: racine du dépôt)")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_index = sub.add_parser("index", help="indexer des fichiers/répertoires")
     p_index.add_argument("paths", nargs="+")
+    sub.add_parser("prune", help="supprimer les assets pointant vers des fichiers inexistants")
     p_mig = sub.add_parser("migrate-catalog", help="importer samples_catalog.json (déprécié)")
     p_mig.add_argument("catalog", nargs="?", default=DEFAULT_CATALOG_PATH)
     p_q = sub.add_parser("query", help="requêter sound_assets")
@@ -978,6 +1003,9 @@ def main() -> int:
     conn = init_db(args.db)
     if args.cmd == "index":
         stats = index_paths(conn, args.paths)
+        print(json.dumps({"db": args.db, **stats}, ensure_ascii=False))
+    elif args.cmd == "prune":
+        stats = prune_missing_assets(conn)
         print(json.dumps({"db": args.db, **stats}, ensure_ascii=False))
     elif args.cmd == "migrate-catalog":
         stats = migrate_catalog_json(conn, args.catalog)
